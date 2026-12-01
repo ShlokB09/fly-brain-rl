@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets (the neuPrint token belongs in an env var, never in a file here)
+.env
+*.env
+*token*
+
+# Data caches and large outputs
+data/
+cache/
+*.pkl
+*.pickle
+*.npy
+*.npz
+*.feather
+*.parquet
+*.h5
+
+# macOS
+.DS_Store
