@@ -1,33 +1,50 @@
 # Does the fly's real wiring help a learning agent? A proof-of-concept with the mushroom body connectome
 
-**Author:** Shlok Bharati
-**Status:** proof of concept (POC), December 2026. Draft.
+**Shlok Bharati** · December 2026 · proof of concept
 
-> **Who wrote what.** Sections 3 (Methods), 4 (Results), the tables, the figures and the reference list were drafted with AI help (Claude, Anthropic) from the code and saved results in this repository. Sections 1, 2, 6 and 7 are written by Shlok Bharati. Every number in Section 4 can be regenerated from the scripts and CSV files listed in Appendix A.
->
-> *(Shlok: edit this box once your sections are written, so it matches what actually happened.)*
+> **Who did what.** Shlok Bharati asked the research question, made the decisions at each step (which neurons to model, which experiments to run, which results to accept), and ran every experiment on his own computer. Claude (Anthropic) proposed most of the experimental design, wrote the code, and wrote this report, including the interpretation in Section 6. Every number in Section 4 can be regenerated from the scripts and CSV files listed in Appendix A.
 
----
-
-## 1. Summary *(Shlok writes)*
-
-Write 4 to 6 sentences: the question, what you built, the one confirmed result, the null result, and the biggest limitation. A reader who stops here should not come away believing more than the data shows.
-
-Facts you can draw on (all from Section 4):
-- Confirmed (stated before running, fresh seeds): sparse KC→MBON wiring reached criterion faster than dense wiring (788 vs 1,140 episodes, p = 0.005, 15 of 20 seeds).
-- Null: the real hemibrain wiring did no better than a degree-matched shuffle on any metric, in three separate runs.
-- Biggest caveats: one task family, gradient learning instead of dopamine rules, dense has about 4× more trainable weights.
+> **Reading this as a template.** Each section ends with a collapsed note, *How this section is built*, explaining the choices behind it. Click it to open. The notes are for learning to write the next report; they can be deleted from a final version.
 
 ---
 
-## 2. Background and question *(Shlok writes)*
+## 1. Summary
 
-Prompts:
-- What is the mushroom body, and why is it the right circuit for a learning question? (Kenyon cells, MBONs, dopamine neurons in a few sentences.)
-- What does "connectome-constrained" mean here? Only connections that exist in the fly brain are allowed to carry signal.
-- Why are controls the whole point? A real-wiring network can differ from a normal network in at least two ways: *how many* connections (sparsity) and *which* connections (specific wiring). The two controls separate these.
-- Prior work: Litwin-Kumar et al. (2017) predict that the sparse number of inputs each Kenyon cell receives (about 7 glomeruli) maximizes the dimension of the KC representation. **Be careful:** their argument is about the *input* side (PN→KC). Our sparsity manipulation is on the *output* side (KC→MBON), and they also show dense wiring can win when the synapses are trained by supervised plasticity, which is closer to what our gradient training does. Say clearly whether you think their result predicts ours, or only motivates the question.
-- State the research question in one sentence.
+We asked whether a learning network wired like the fruit fly's mushroom body learns differently from networks that differ only in their wiring. We built a model in which odors pass through the real projection-neuron-to-Kenyon-cell wiring of the FlyEM hemibrain, and an agent learns which of five choices each odor predicts through Kenyon cell (KC) to mushroom body output neuron (MBON) weights. Three versions differed only in the KC→MBON wiring: the real connectome, a shuffle that keeps every neuron's number of connections, and all-to-all (dense) wiring. In a test stated before running, on 20 fresh random seeds, the sparse real wiring reached 90% of the best possible score in 788 episodes versus 1,140 for dense wiring (p = 0.005). The real wiring was no better than the shuffle on any measure in any of four runs, and across 40 seeds it was at most about 70 episodes (9%) faster. In this model, then, *how many* connections each neuron has affects learning speed and *which* neurons connect does not. The model cannot yet say why: dense wiring also has 3.9 times more trainable weights, the model learns by gradient descent rather than by dopamine, and it has not been compared with real flies.
+
+<details>
+<summary><i>How this section is built</i></summary>
+
+- One paragraph, written last. It follows the order question → what was built → main result with its number → null result with its number → what it means → biggest caveats.
+- Every claim carries its number. "Learned faster" means nothing without "788 vs 1,140 episodes, p = 0.005".
+- The null result gets as much space as the positive one. A summary that only mentions what worked misleads the reader about what was tested.
+- The limits are in the summary, not only in Section 5, because many readers stop here.
+- "In this model" appears on purpose. It stops the reader from hearing a claim about real flies.
+</details>
+
+---
+
+## 2. Background and question
+
+**The mushroom body.** The mushroom body is the fly's center for learning which odors predict good or bad outcomes. Odors activate glomeruli in the antennal lobe (66 are labeled in the hemibrain data used here), and projection neurons (PNs) carry that signal to roughly 2,000 Kenyon cells (KCs) (Aso et al., 2014). Each KC listens to only a handful of glomeruli (a median of 5 to 7 in the hemibrain data), apparently chosen at random (Caron et al., 2013). An inhibitory neuron, APL, keeps only a small fraction of KCs active for any odor, which makes the codes for similar odors less alike and helps flies tell them apart (Lin et al., 2014). The KCs then contact about 21 types of mushroom body output neurons (MBONs), arranged in 15 compartments along the KC axons. Each compartment receives its own dopamine neurons, and dopamine paired with an odor weakens that odor's KC→MBON synapses in that compartment (Aso et al., 2014; Hige et al., 2015). This is where the learning happens.
+
+**The connectome.** The hemibrain (Scheffer et al., 2020; Li et al., 2020) maps the synapses of most of one fly's central brain, so the full KC→MBON wiring can be read off directly. That makes it possible to ask whether the specific wiring, and not just its general shape, matters for learning.
+
+**Why two controls.** A network wired like the real circuit differs from an ordinary network in at least two ways: *how many* connections each neuron has (the real wiring is sparse, about 26% of possible KC→MBON pairs), and *which* neurons are connected. A degree-preserving shuffle keeps the first and destroys the second. Dense wiring removes both. Comparing the real wiring with each control separates the two.
+
+**Prior theory.** Litwin-Kumar et al. (2017) showed that the small number of inputs each KC receives is close to the number that makes the KC representation as rich as possible for learning. Their argument is about the input side (PN→KC). They also found that when the input synapses themselves are trained by supervised learning, dense wiring can be better. Our manipulation is on the output side (KC→MBON), so their work motivates our question but does not directly predict our answer (see Section 6.4).
+
+**Question.** In a reinforcement-learning agent built on the mushroom body, does the real KC→MBON wiring change how fast and how well the agent learns, compared with wiring that keeps only its sparsity and with dense wiring?
+
+<details>
+<summary><i>How this section is built</i></summary>
+
+- It gives the reader exactly what they need to understand the methods, and nothing more. Every fact here is used later: the random PN→KC wiring explains a null result in Section 6, the dopamine compartments explain a limitation, APL explains the 5% KC sparsity in the model.
+- Every factual claim about biology has a citation, and every citation was checked against PubMed. Never cite a paper for a claim you have not seen it make.
+- The controls are justified *before* the results. That shows they were designed to answer the question, not added afterwards to explain a result.
+- The prior-theory paragraph says plainly how far the cited paper supports this work. Citing a paper as if it predicted your result, when it is about something adjacent, is a common and easily caught mistake.
+- It ends with the question as one sentence, with the comparison built in.
+</details>
 
 ---
 
@@ -249,7 +266,7 @@ Before this run, one test was stated in the project log: **connectome vs dense o
 
 1. **One task family.** All results come from one odor-to-arm task with fixed settings (10 odors, 50% overlap, 5 arms). The speed effect may not hold on other tasks.
 2. **Gradient learning, not dopamine rules.** Weights are trained by backpropagation with Adam, including the MBON→arm readout. The fly learns at KC→MBON synapses through compartment-specific dopamine signals. The model shares the wiring, not the learning rule.
-3. **Parameter count.** Dense has 3.9× more trainable KC→MBON weights than connectome or shuffle. "Sparse learns faster" cannot yet be separated from "fewer parameters learn faster". A control that is dense but has the same number of trainable weights (for example a random mask at 25.6% density without degree matching, or weight sharing) would separate them.
+3. **Parameter count.** Dense has 3.9× more trainable KC→MBON weights than connectome or shuffle. "Sparse learns faster" cannot yet be separated from "fewer parameters learn faster". A dense network with only 22,532 trainable weights (the rest frozen at their starting values) would separate them (Section 7, step 1).
 4. **One brain, partial coverage.** The hemibrain is one fly. Its volume cuts off parts of some neurons; MBONs with fewer than 10 KC inputs were dropped (71 → 50 neurons), and the MBON08 type does not appear in the data. The 3-synapse threshold is a choice; results were not checked at other thresholds.
 5. **Learning rate chosen for speed.** The lr was tuned on the same metric that was then tested (on different seeds). A different tuning metric could pick a different lr for some conditions.
 6. **Not all numbers are saved.** Fly_Brain3 and Fly_Brain4 results were read from console output; only the lr_check runs are saved as CSV files.
@@ -258,27 +275,78 @@ Before this run, one test was stated in the project log: **connectome vs dense o
 
 ---
 
-## 6. Interpretation and discussion *(Shlok writes)*
+## 6. Interpretation and discussion
 
-Answer these in your own words. They are the questions a judge will ask.
+### 6.1 Why sparse wiring might learn faster
 
-1. **Why would sparse wiring speed up learning here?** Offer at least two possible explanations. One candidate: each MBON sees fewer KCs, so a weight update for one odor disturbs other odors less (less interference). Another: fewer parameters for Adam to fit. How could you tell these apart with one more experiment?
-2. **Why might the specific wiring not matter?** Consider: KC classes receive very similar glomerular input (input similarity 0.81–0.93 between classes); every KC→MBON synapse learns with the same rule here, unlike the fly where dopamine differs by compartment; the task has no structure that maps onto MB compartments (for example appetitive vs aversive). Which of these do you find most convincing, and why?
-3. **Does a null result against the shuffle mean the wiring is unimportant?** Distinguish "this model cannot detect a difference" from "there is no difference". What would a model need for the real wiring to have a chance to matter?
-4. **How does this relate to Litwin-Kumar et al. (2017)?** Their theory is about the number of inputs per KC (the PN→KC side) and predicts dense wiring can win under supervised plasticity. Our manipulation is on the KC→MBON side and our training is supervised-like. Is our result consistent with, different from, or simply about a different question than theirs?
-5. **What did the invalid lr run teach you about your own process?** One or two sentences is enough, and it is a strength to report it.
-6. **What can you claim, in one sentence, without overstating?** Suggested test: would the sentence still be true if a judge read only Section 5?
+Three explanations fit the data, and this study cannot choose between them.
+
+1. **Fewer trainable weights.** Dense wiring has 87,950 KC→MBON weights to fit; sparse wiring has 22,532. With the same data and the same learning rate, a smaller set of weights can settle sooner. If this is the whole story, the effect is about parameter count and has nothing to do with biology.
+2. **Less interference between odors.** About 87 KCs are active for each odor, and the odors overlap by design. In dense wiring every active KC changes every MBON, so learning about one odor also moves the MBON responses to every similar odor, and later learning has to undo it. In sparse wiring each MBON sees only about a quarter of the active KCs, so different MBONs end up responding to different parts of each odor, and an update for one odor disturbs the others less. This is the same idea as the reason sparse KC activity helps flies tell similar odors apart (Lin et al., 2014), applied one layer later.
+3. **Different effective step size.** With Adam, every weight moves by about the same amount per update. Because MBON activity is a sum over its connected active KCs, one update moves a dense MBON's output roughly four times as much as a sparse MBON's. The two conditions may therefore effectively be learning at different rates, even at the same nominal learning rate. The learning-rate check (Section 4.5) makes this less likely to be the whole story, because dense at its own best rate was still slower than sparse at its best rate. It does not rule it out: at the lowest rate tested (0.003), dense was actually faster than the connectome (1,655 vs 2,015 episodes), so the comparison clearly depends on step size.
+
+**Experiments that separate them.** Explanation 1 predicts that a dense network with only 22,532 trainable weights (the rest frozen at their starting values) learns as fast as the connectome. Explanation 2 predicts it stays slow, because every connection still carries signal. Explanation 2 also predicts that the sparse advantage grows as odors overlap more (raise `OVERLAP`) and disappears when odors do not overlap at all. Explanation 3 can be checked directly by measuring how much each MBON's output changes per update in each condition.
+
+### 6.2 Why the specific wiring did not matter here
+
+The degree-preserving shuffle keeps how many MBONs each KC contacts and how many KCs each MBON hears. What it destroys is the block structure: in the real fly, KCs of each class (γ, α′β′, αβ) contact the MBONs of particular compartments. For that structure to matter, the blocks would have to carry different information or learn differently. In this model neither is true:
+
+- **The KC classes hear nearly the same odors.** In the hemibrain data, the glomerular input of the three classes is 81–93% similar, consistent with the random PN→KC convergence found by Caron et al. (2013). If every class sees roughly the same odor information, it should not matter much which class feeds which MBON.
+- **Every synapse learns by the same rule.** In the fly, each compartment has its own dopamine neurons, learns at its own speed and stores different kinds of memory. Here all KC→MBON weights are trained by one gradient with one learning rate, so a compartment has nothing that makes it special.
+- **The readout can undo any assignment.** The MBON→arm layer is learned and dense. Whatever mix of KCs an MBON happens to receive, the readout can learn how to use it.
+
+Our best guess is that the second matters most. The real circuit's block structure exists to route different reward signals to different compartments, and this model has only one reward signal.
+
+### 6.3 What the null result does and does not show
+
+A null result is not proof that the wiring has no effect; it is a statement about how large an effect could have been missed. Pooling the two runs that used the same settings (seeds 0–19 and 40–59, learning rate 0.03), the real wiring took on average 20 episodes *longer* than the shuffle to reach criterion, with a 95% confidence interval from 70 episodes faster to 113 episodes slower. So in this model the real wiring is at most about 70 episodes (9%) faster than a shuffle with the same degrees. A larger advantage is ruled out; a small one is not. (This pooled analysis was done after the fact and is descriptive.)
+
+What the null does *not* show is that the real wiring is unimportant in the fly. It shows that this model gives the wiring no reason to matter. A model in which it could matter would need at least one of: compartment-specific learning (different dopamine signals or learning rates per compartment), KC classes that receive different input, or a task with several kinds of reward, such as appetitive and aversive outcomes.
+
+### 6.4 Relation to prior theory
+
+Litwin-Kumar et al. (2017) studied the input side of the KCs and found that sparse input connectivity gives the richest KC representation, while dense input connectivity can win when those input synapses are themselves trained by supervised learning. This study kept the input side fixed and real, and changed the output side, which is trained by a supervised-like gradient. The two results are therefore about different layers and do not test each other. If anything, their finding that supervised training favors dense wiring makes our result a little surprising, which is a reason to take explanation 1 (parameter count) seriously before claiming anything about sparsity itself.
+
+### 6.5 What went wrong in the process, and what it taught
+
+One run (Section 4.5, seeds 20–39) appeared to show that the real wiring learns *worse* than both controls. It was an artifact: the rule for choosing each condition's learning rate picked 0.1 for the connectome over 0.03 because of a 5-episode difference, which is noise. Two lessons follow. A tuning rule needs a tie margin, so that a meaningless difference cannot change the setting. And a surprising result should be checked against the settings that produced it before it is believed. The confirmatory test was designed after this mistake: one comparison, one fixed learning rate, fresh seeds, a threshold stated in advance.
+
+### 6.6 The claim, in one sentence
+
+In a gradient-trained model of the fly mushroom body on one odor-choice task, sparse KC→MBON wiring learned faster than dense wiring, possibly because it has fewer trainable weights, while the real hemibrain wiring did no better than a shuffle with the same number of connections per neuron.
+
+<details>
+<summary><i>How this section is built</i></summary>
+
+- **Each subsection answers one question** the results leave open. The discussion is not a second results section; it explains the results and says how sure we are.
+- **Several explanations, not one.** 6.1 gives three explanations and, for each, a prediction that would tell it apart from the others. An explanation that predicts nothing new cannot be checked, so it is only a story.
+- **Use the data you have.** 6.2 uses a number from your own fetch script (the 81–93% similarity) instead of a general argument. Specific evidence beats plausible reasoning.
+- **Quantify a null.** 6.3 turns "no significant difference" into "at most 9% faster", using a confidence interval. "Not significant" alone does not tell anyone whether the effect is absent or the experiment was too small to see it.
+- **Say when an analysis was done after the fact.** The pooled interval is labeled descriptive because it was not planned. The planned test is the one that counts.
+- **Report the mistake.** 6.5 tells the reader about the invalid run and what changed because of it. This makes the confirmatory result more believable, not less.
+- **End with one sentence that survives the limitations.** Check it by reading Section 5 and asking whether any limitation makes the sentence false. If one does, reword the sentence.
+</details>
 
 ---
 
-## 7. Next steps *(Shlok writes; ideas below to keep, cut or reorder)*
+## 7. Next steps
 
-- Parameter-matched control (Limitation 3). This is the most important next experiment, because without it the main result has a simple alternative explanation.
-- Compartment-specific learning rates or a dopamine-like reward signal per MBON compartment, so that *which* KC connects to *which* MBON can matter.
-- A task with structure that maps onto the mushroom body (appetitive vs aversive odors, or odors that differ in the glomeruli the KC classes prefer).
-- Save every run's per-seed results to CSV.
-- Choose a fly behavioral dataset (for example odor learning and reversal curves) and compare.
-- Check robustness to the synapse threshold (≥ 1, 5, 10).
+In order of priority:
+
+1. **Parameter-matched dense control.** Dense wiring with only 22,532 trainable KC→MBON weights and the rest frozen. This decides between explanations 1 and 2 in Section 6.1, and until it is run the main result has a simple alternative explanation.
+2. **Vary odor overlap.** Run the three conditions at `OVERLAP` = 0, 0.25, 0.5 and 0.75. If sparse wiring helps by reducing interference, its advantage should grow with overlap.
+3. **Compartment-specific learning.** Give each MBON compartment its own learning rate or its own reward signal, including an aversive one. This gives the real wiring a reason to matter and is the most direct test of the original question.
+4. **Save everything.** Write every run's per-seed results to CSV, so that Sections 4.3 and 4.4 can be completed and nothing depends on console output.
+5. **Check the synapse threshold.** Repeat the confirmatory comparison with connections defined at ≥ 1, 5 and 10 synapses.
+6. **Compare with flies.** Find published odor-learning and reversal curves from real flies and compare their shape with the model's.
+
+<details>
+<summary><i>How this section is built</i></summary>
+
+- Ordered by what most changes the conclusions, not by what is easiest or most interesting.
+- Each step says what it tests and how its result would be read. A next step without a predicted outcome is a wish, not a plan.
+- Every step traces back to a specific limitation (Section 5) or open question (Section 6). If a next step does not connect to anything earlier in the report, ask why it is there.
+</details>
 
 ---
 
@@ -289,6 +357,10 @@ Verified against PubMed.
 1. Litwin-Kumar A, Harris KD, Axel R, Sompolinsky H, Abbott LF. Optimal degrees of synaptic connectivity. *Neuron.* 2017;93(5):1153–1164.e7. [doi:10.1016/j.neuron.2017.01.030](https://doi.org/10.1016/j.neuron.2017.01.030)
 2. Scheffer LK, Xu CS, Januszewski M, et al. A connectome and analysis of the adult *Drosophila* central brain. *eLife.* 2020;9:e57443. [doi:10.7554/eLife.57443](https://doi.org/10.7554/eLife.57443)
 3. Li F, Lindsey JW, Marin EC, et al. The connectome of the adult *Drosophila* mushroom body provides insights into function. *eLife.* 2020;9:e62576. [doi:10.7554/eLife.62576](https://doi.org/10.7554/eLife.62576)
+4. Aso Y, Hattori D, Yu Y, et al. The neuronal architecture of the mushroom body provides a logic for associative learning. *eLife.* 2014;3:e04577. [doi:10.7554/eLife.04577](https://doi.org/10.7554/eLife.04577)
+5. Caron SJC, Ruta V, Abbott LF, Axel R. Random convergence of olfactory inputs in the *Drosophila* mushroom body. *Nature.* 2013;497(7447):113–117. [doi:10.1038/nature12063](https://doi.org/10.1038/nature12063)
+6. Lin AC, Bygrave AM, de Calignon A, Lee T, Miesenböck G. Sparse, decorrelated odor coding in the mushroom body enhances learned odor discrimination. *Nat Neurosci.* 2014;17(4):559–568. [doi:10.1038/nn.3660](https://doi.org/10.1038/nn.3660)
+7. Hige T, Aso Y, Modi MN, Rubin GM, Turner GC. Heterosynaptic plasticity underlies aversive olfactory learning in *Drosophila*. *Neuron.* 2015;88(5):985–998. [doi:10.1016/j.neuron.2015.11.003](https://doi.org/10.1016/j.neuron.2015.11.003)
 
 ---
 
