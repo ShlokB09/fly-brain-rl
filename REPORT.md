@@ -10,7 +10,7 @@
 
 ## 1. Summary
 
-We asked whether a learning network wired like the fruit fly's mushroom body learns differently from networks that differ only in their wiring. We built a model in which odors pass through the real projection-neuron-to-Kenyon-cell wiring of the FlyEM hemibrain, and an agent learns which of five choices each odor predicts through Kenyon cell (KC) to mushroom body output neuron (MBON) weights. Three versions differed only in the KC→MBON wiring: the real connectome, a shuffle that keeps every neuron's number of connections, and all-to-all (dense) wiring. In a test stated before running, on 20 fresh random seeds, the sparse real wiring reached 90% of the best possible score in 788 episodes versus 1,140 for dense wiring (p = 0.005). The real wiring was no better than the shuffle on any measure in any of four runs, and across 40 seeds it was at most about 70 episodes (9%) faster. In this model, then, *how many* connections each neuron has affects learning speed and *which* neurons connect does not. The model cannot yet say why: dense wiring also has 3.9 times more trainable weights, the model learns by gradient descent rather than by dopamine, and it has not been compared with real flies.
+We asked whether a learning network wired like the fruit fly's mushroom body learns differently from networks that differ only in their wiring. We built a model in which odors pass through the real projection-neuron-to-Kenyon-cell wiring of the FlyEM hemibrain, and an agent learns which of five choices each odor predicts through Kenyon cell (KC) to mushroom body output neuron (MBON) weights. Three versions differed only in the KC→MBON wiring: the real connectome, a shuffle that keeps every neuron's number of connections, and all-to-all (dense) wiring. In a test stated before running, on 20 fresh random seeds, the sparse real wiring reached 90% of the best possible score in 788 episodes versus 1,140 for dense wiring (p = 0.005). The real wiring was no better than the shuffle on any measure in any of four runs, and across 40 seeds it was at most about 70 episodes (9%) faster. In this model, then, *how many* connections each neuron has affects learning speed and *which* neurons connect does not. Dense wiring also has 3.9 times more trainable weights, so a second stated test (seeds 60–79) gave a dense network exactly the connectome's 22,532 trainable weights by sharing weights between connections. It was slower still (1,500 vs 770 episodes, p < 0.001), so the extra weights alone do not explain why dense learns more slowly. A third stated test (seeds 80–99) varied how similar the odors are: dense stayed about 1.4 times slower at every level, with no sign that the gap grows as odors become more alike, which counts against the most natural explanation (interference between similar odors). A fourth stated test (seeds 110–129) found a more mundane cause: a dense output neuron sums about four times as many active inputs, so it is about four times as active. Scaling dense activity down to the connectome's level made dense faster (830 vs 1,055 episodes, p = 0.011) and closed most of the gap (76%, 95% CI 36% to 123%), though scaling the connectome up did not make it as slow as dense. In this model, then, much of the "sparse advantage" is an activity-scale effect, a modeling detail rather than a property of the fly's wiring. The model learns by gradient descent rather than by dopamine, and it has not been compared with real flies.
 
 <details>
 <summary><i>How this section is built</i></summary>
@@ -97,6 +97,15 @@ All three are identical except the KC→MBON mask:
 
 Note: dense has 87,950 trainable KC→MBON weights, connectome and shuffle have 22,532 (3.9× fewer).
 
+Two parameter-matched dense controls were added later (`dense_control.py`, Section 4.8). Both have exactly 22,532 trainable KC→MBON weights:
+
+| Condition | KC→MBON layer | What it tests |
+|---|---|---|
+| dense_tied | Every KC → every MBON. Each KC's 50 connections are split at random into as many groups as that KC has connectome connections (5 to 21); each group shares one weight. Every connection carries signal and learns. | Is dense slower only because it has more weights? |
+| dense_frozen | Every KC → every MBON. The 22,532 connections at the connectome's positions learn; the other 65,418 stay frozen at their starting values. | Exploratory: does extra fixed signal hurt? |
+
+Weight sharing ("tying") means several connections use one number, so one update moves all of them together.
+
 ### 3.5 Task
 
 - 10 odors. Each odor is a random pattern over the 66 glomeruli. Odors overlap: half of each pattern is shared by all odors (`OVERLAP = 0.5`), so they are similar, like related smells.
@@ -134,6 +143,9 @@ Two-sided paired sign-flip permutation test on the per-seed differences (10,000 
 | Learning-rate test, grid 0.003/0.01/0.03 | 0–19 |
 | Learning-rate test, grid 0.03/0.1/0.3 (invalid, see 4.5) | 20–39 |
 | Confirmatory replication | 40–59 (never used before) |
+| Parameter-matched control (Section 4.8) | 60–79 (never used before) |
+| Odor-overlap sweep (Section 4.9) | 80–99 (never used before) |
+| Activity-scale check (Section 4.10) | 110–129 (never used before); pilot on throwaway seeds 900–919 |
 
 Tuning and testing use different seeds, because choosing the best setting on the same seeds you report flatters every condition by luck.
 
@@ -251,11 +263,104 @@ Before this run, one test was stated in the project log: **connectome vs dense o
 
 **Figure 2.** Confirmatory replication, seeds 40–59. Each dot is one seed; grey lines join the same seed across conditions; black points are mean ± SD. Left: episodes to criterion. Right: generalization (exploratory).
 
+### 4.8 Parameter-matched dense control (`dense_control.py`, seeds 60–79, lr 0.03 for all)
+
+**Why this control, and why not the obvious one.** The earlier plan (Section 7) was to freeze all but 22,532 of the dense weights. That does not test what it was meant to. A frozen weight never changes, so each update touches exactly the same weights in the frozen network as in the connectome; the frozen weights only add a fixed signal. Both "fewer weights" and "less interference" therefore predicted that the frozen network would learn about as fast as the connectome, so it could not tell them apart. `dense_tied` keeps the weight count at 22,532 (matched KC by KC) but lets every update reach every MBON, as in dense. `dense_frozen` was kept as an exploratory condition.
+
+**Stated before the run** (in the script and in the project thread): one test, **connectome vs dense_tied on acq_speed, paired, p < 0.05**, on seeds 60–79 that no earlier run had used. "Never reached 0.9" counts as 3,050 episodes. Everything else is exploratory. If dense_tied were as fast as the connectome, the parameter count would explain the sparse advantage; if it stayed slow, it would not. The script reproduced the earlier seed-40 results exactly for connectome and dense before the real run.
+
+| | acq_final | acq_speed | generalize | rev_final | rev_speed | never reached 0.9 |
+|---|---|---|---|---|---|---|
+| connectome | 0.95 ± 0.04 | 770 ± 260 | 0.76 ± 0.09 | 0.93 ± 0.05 | 1,100 ± 470 | 0 of 20 |
+| dense | 0.90 ± 0.08 | 1,140 ± 450 | 0.73 ± 0.13 | 0.92 ± 0.05 | 1,020 ± 340 | 0 of 20 |
+| dense_tied | 0.93 ± 0.05 | 1,500 ± 590 | 0.74 ± 0.13 | 0.91 ± 0.07 | 1,300 ± 520 | 0 of 20 |
+| dense_frozen | 0.66 ± 0.11 | 2,800 ± 510 | 0.63 ± 0.11 | 0.61 ± 0.11 | 2,820 ± 580 | 15 of 20 |
+
+**Primary result.** Connectome reached 0.9 in 770 episodes vs 1,500 for dense_tied: a mean paired difference of 730 episodes (95% bootstrap CI 483 to 968), p < 0.001 (none of 10,000 sign flips was as extreme). Connectome was faster on 17 of 20 seeds, tied on 1, slower on 2. Giving dense wiring the connectome's number of weights did not make it faster.
+
+**Exploratory.**
+
+| Comparison | Mean difference in acq_speed | p (acq_speed) | Other metrics |
+|---|---|---|---|
+| connectome vs dense | 370 episodes faster (CI 208 to 543) | < 0.001 | acq_final p = 0.005; others n.s. |
+| dense_tied vs dense | 360 episodes *slower* (CI 168 to 560) | 0.003 | rev_speed p = 0.019 (tied slower) |
+| connectome vs dense_frozen | about 2,000 episodes faster | < 0.001 | all five metrics p < 0.001 |
+
+- **The connectome vs dense gap replicated** on new seeds for the fifth time, at almost exactly the same size as Section 4.6 (370 vs 350 episodes).
+- **dense_tied was slower than plain dense.** Sharing weights is a constraint the connectome does not have: when one weight serves several MBONs, an update that helps one of them can push the others the wrong way. So dense_tied is not "dense minus extra weights" but "dense with a handicap", and the 730-episode gap overstates how much sparsity itself is worth. What the result does show is the direction: removing weights from dense wiring made it slower, not faster.
+- **dense_frozen failed badly**, which nobody predicted (the reasoning above said it should be about as fast as the connectome). One untested explanation: about three quarters of each MBON's input comes from frozen weights, so each MBON's activity is dominated by a large fixed signal that is similar for all odors, and the learnable part is a small change on top of it. This was not part of the question and was not followed up.
+- lr 0.03 was chosen for connectome and dense (Section 4.5) and never tuned for the two new conditions. A better learning rate might speed them up.
+
+### 4.9 Odor-overlap sweep (`overlap_sweep.py`, seeds 80–99, lr 0.03)
+
+**Question.** After Section 4.8, two explanations for the sparse advantage remained (Section 6.1): less interference between similar odors, or a smaller effective step size. They predict different things when the odors are made more or less alike. Interference predicts that dense falls further behind as odors overlap more. Step size predicts that the gap does not depend on overlap.
+
+**Design.** Connectome and dense only, `OVERLAP` = 0, 0.25, 0.5 and 0.75, acquisition phase only, lr 0.03. Overlap 0.9 was planned and then dropped after a pilot on throwaway seeds 900–903: some runs needed up to 2,800 episodes there, and capping "never reached 0.9" at 3,050 squeezes the dense/connectome ratio toward 1, which would bias the test against interference.
+
+**Stated before the run.** For each seed and overlap, gap = log(dense acq_speed / connectome acq_speed). A ratio is used rather than a difference because both conditions slow down as odors become more alike, and the question is whether dense falls behind by a growing *fraction*. For each seed, the slope of gap against overlap. One test: are the 20 slopes different from 0 (two-sided sign-flip, p < 0.05)? A positive slope supports interference. The script reproduced seed 60 of Section 4.8 exactly at overlap 0.5 before the real run.
+
+**Did the manipulation work?** Checked after the run: the share of active KCs that two odors have in common rose from 0.21 at overlap 0 to 0.29, 0.48 and 0.77. So raising `OVERLAP` did make the KC codes much more alike. Note that even at overlap 0 two odors share about a fifth of their active KCs, because the odor patterns are all positive and pass through the same glomeruli. "Overlap 0" means less interference, not none.
+
+| Overlap | KC overlap | connectome | dense | dense / connectome | p (dense slower, exploratory) |
+|---|---|---|---|---|---|
+| 0 | 0.21 | 635 ± 221 | 972 ± 318 | 1.55 | < 0.001 |
+| 0.25 | 0.29 | 635 ± 170 | 852 ± 347 | 1.25 | 0.050 |
+| 0.5 | 0.48 | 725 ± 211 | 1,065 ± 273 | 1.48 | < 0.001 |
+| 0.75 | 0.77 | 1,012 ± 343 | 1,272 ± 370 | 1.27 | 0.003 |
+
+Episodes to 0.9, mean ± SD over 20 seeds; no run failed to reach 0.9. The ratio is the geometric mean over seeds.
+
+**Primary result: null.** The mean slope was −0.17 per unit of overlap (95% bootstrap CI −0.50 to +0.16), p = 0.37, positive on 9 of 20 seeds. Over the whole range tested (overlap 0 to 0.75) that is a change in the dense/connectome ratio by a factor of 0.88, with a CI from 0.69 to 1.13. So in this model, a growth of the dense penalty of more than about 13% as the KC codes go from 21% to 77% shared is ruled out. If anything, the trend points the other way.
+
+**Exploratory.** Dense was slower at every overlap level, by a factor of about 1.4 on average, which is a sixth replication of the main effect. The overlap 0.5 row repeats the conditions of Sections 4.6 and 4.8 on new seeds.
+
+**What this does and does not show.** It counts against interference as the main reason sparse wiring is faster: nearly quadrupling how much the KC codes overlap did not widen the gap. It does not prove the step-size explanation. Section 4.5 already contains a hint against step size as well, from the tuning seeds (exploratory): if dense were slow because its updates are too big, lowering its learning rate should help, but dense got *slower* at lr 0.01 (1,285 episodes) and 0.003 (1,655) than at 0.03 (1,015). At least as tested, neither simple explanation fits well.
+
+### 4.10 Activity-scale check (`scale_check.py`, seeds 110–129, lr 0.03)
+
+**Where the idea came from.** After 4.8 and 4.9, the obvious next step was to measure rather than guess. One difference stood out immediately: an MBON's activity is the sum of its connected active KCs, so a dense MBON hears about 3.9 times as many active KCs and starts about 3.9 times as active (0.74 vs 0.19). The MBON→arm readout is trained at the same learning rate in every condition, so it receives inputs of very different size. A pilot on throwaway seeds 900–919 scaled MBON activity without touching the wiring, and scaling appeared to swap the two conditions. Because the idea came from looking at data, it was then tested on fresh seeds.
+
+**Conditions** (acquisition only, everything else identical):
+
+| Condition | Change |
+|---|---|
+| dense_scaled | dense, MBON activity × 0.256 (the connectome's density), so it is as active as a connectome MBON |
+| connectome_scaled | connectome, MBON activity ÷ 0.256, so it is as active as a dense MBON |
+
+**Stated before the run.** Primary: **dense_scaled vs dense on acq_speed, paired, p < 0.05**. Also stated in advance, as a descriptive number: the share of the connectome–dense gap that scaling closes, (dense − dense_scaled) / (dense − connectome), with a bootstrap CI.
+
+| | acq_speed | acq_final |
+|---|---|---|
+| connectome | 760 ± 223 | 0.95 |
+| dense | 1,055 ± 325 | 0.87 |
+| dense_scaled | 830 ± 247 | 0.95 |
+| connectome_scaled | 832 ± 304 | 0.91 |
+
+No run failed to reach 0.9.
+
+**Primary result.** dense_scaled reached 0.9 in 830 episodes vs 1,055 for dense, p = 0.011, faster on 15 of 20 seeds. Scaling closed **76%** of the 295-episode connectome–dense gap (95% CI 36% to 123%; above 100% would mean scaling more than closed it).
+
+**Exploratory.**
+
+| Comparison | Mean difference | p |
+|---|---|---|
+| connectome vs dense | −295 | 0.003 |
+| dense_scaled vs connectome | +70 | 0.31 |
+| connectome_scaled vs connectome | +72 | 0.42 |
+| connectome_scaled vs dense | −222 | 0.014 |
+
+**The two directions disagree.** Scaling dense *down* made it nearly as fast as the connectome. Scaling the connectome *up* barely slowed it (72 episodes, n.s.), and it stayed clearly faster than dense. In the pilot, scaling up cost the connectome 290 episodes; on fresh seeds it cost 72. So "activity scale explains the whole effect" is too strong. A fair summary is that large MBON activity is one clear reason dense is slow, and that lowering it removes most of dense's disadvantage, while a sparse network seems able to cope with large activity better than a dense one. Why it can is not known.
+
+**What this does and does not show.** It shows that much of the sparse advantage in this model depends on a design choice: MBON activity is a raw sum, not normalized. A modeler could just as reasonably have divided each MBON's input by its number of connections, and then most of the advantage would disappear. It does not say anything about the fly, where MBON activity is set by many things this model leaves out.
+
 ### 4.7 What the evidence supports
 
 | Claim | Evidence | Status |
 |---|---|---|
-| Sparse KC→MBON wiring learns faster than dense, in this model | Same direction in 4 runs (Fly_Brain3, Fly_Brain4, lr check, replication); passed the stated test on fresh seeds | Supported, with the confounds in Section 5 |
+| Sparse KC→MBON wiring learns faster than dense, in this model | Same direction in 6 runs (Fly_Brain3, Fly_Brain4, lr check, replication, Sections 4.8 and 4.9), at every odor-overlap level tested; passed the stated test on fresh seeds | Supported, with the confounds in Section 5 |
+| The sparse advantage is only because dense has more trainable weights | A dense network with the same 22,532 weights (shared) was slower, not faster; passed the stated test on fresh seeds (Section 4.8) | Not supported (but weight sharing adds its own handicap) |
+| Much of the sparse advantage comes from dense MBONs being ~4× more active | Scaling dense activity down made it faster (p = 0.011) and closed 76% of the gap (CI 36–123%); but scaling the connectome up barely slowed it (Section 4.10) | Partly supported |
+| The sparse advantage comes from less interference between similar odors | The gap did not grow as KC codes went from 21% to 77% shared; growth above ~13% ruled out (Section 4.9) | Not supported |
 | The real hemibrain wiring beats a degree-matched shuffle | Null in Fly_Brain3, Fly_Brain4, lr check and replication | Not supported |
 | Sparsity changes final performance, generalization or reversal | No consistent effect after correction | Not supported |
 | The model learns like a fly | No fly data compared | Untested |
@@ -266,7 +371,7 @@ Before this run, one test was stated in the project log: **connectome vs dense o
 
 1. **One task family.** All results come from one odor-to-arm task with fixed settings (10 odors, 50% overlap, 5 arms). The speed effect may not hold on other tasks.
 2. **Gradient learning, not dopamine rules.** Weights are trained by backpropagation with Adam, including the MBON→arm readout. The fly learns at KC→MBON synapses through compartment-specific dopamine signals. The model shares the wiring, not the learning rule.
-3. **Parameter count.** Dense has 3.9× more trainable KC→MBON weights than connectome or shuffle. "Sparse learns faster" cannot yet be separated from "fewer parameters learn faster". A dense network with only 22,532 trainable weights (the rest frozen at their starting values) would separate them (Section 7, step 1).
+3. **Parameter count, partly resolved.** Dense has 3.9× more trainable KC→MBON weights than connectome or shuffle. A dense network with the same number of weights, shared between connections, was slower still (Section 4.8), so the extra weights alone do not explain the result. But no dense network can have 22,532 weights without some extra constraint (sharing, freezing, or fewer neurons), and the sharing used here slowed learning on its own (dense_tied vs dense, 360 episodes). The size of the "pure sparsity" effect is therefore not known.
 4. **One brain, partial coverage.** The hemibrain is one fly. Its volume cuts off parts of some neurons; MBONs with fewer than 10 KC inputs were dropped (71 → 50 neurons), and the MBON08 type does not appear in the data. The 3-synapse threshold is a choice; results were not checked at other thresholds.
 5. **Learning rate chosen for speed.** The lr was tuned on the same metric that was then tested (on different seeds). A different tuning metric could pick a different lr for some conditions.
 6. **Not all numbers are saved.** Fly_Brain3 and Fly_Brain4 results were read from console output; only the lr_check runs are saved as CSV files.
@@ -281,11 +386,11 @@ Before this run, one test was stated in the project log: **connectome vs dense o
 
 Three explanations fit the data, and this study cannot choose between them.
 
-1. **Fewer trainable weights.** Dense wiring has 87,950 KC→MBON weights to fit; sparse wiring has 22,532. With the same data and the same learning rate, a smaller set of weights can settle sooner. If this is the whole story, the effect is about parameter count and has nothing to do with biology.
+1. **Fewer trainable weights.** Dense wiring has 87,950 KC→MBON weights to fit; sparse wiring has 22,532. With the same data and the same learning rate, a smaller set of weights can settle sooner. If this is the whole story, the effect is about parameter count and has nothing to do with biology. **Tested in Section 4.8: not the whole story.** A dense network with the same number of weights was slower, not faster.
 2. **Less interference between odors.** About 87 KCs are active for each odor, and the odors overlap by design. In dense wiring every active KC changes every MBON, so learning about one odor also moves the MBON responses to every similar odor, and later learning has to undo it. In sparse wiring each MBON sees only about a quarter of the active KCs, so different MBONs end up responding to different parts of each odor, and an update for one odor disturbs the others less. This is the same idea as the reason sparse KC activity helps flies tell similar odors apart (Lin et al., 2014), applied one layer later.
 3. **Different effective step size.** With Adam, every weight moves by about the same amount per update. Because MBON activity is a sum over its connected active KCs, one update moves a dense MBON's output roughly four times as much as a sparse MBON's. The two conditions may therefore effectively be learning at different rates, even at the same nominal learning rate. The learning-rate check (Section 4.5) makes this less likely to be the whole story, because dense at its own best rate was still slower than sparse at its best rate. It does not rule it out: at the lowest rate tested (0.003), dense was actually faster than the connectome (1,655 vs 2,015 episodes), so the comparison clearly depends on step size.
 
-**Experiments that separate them.** Explanation 1 predicts that a dense network with only 22,532 trainable weights (the rest frozen at their starting values) learns as fast as the connectome. Explanation 2 predicts it stays slow, because every connection still carries signal. Explanation 2 also predicts that the sparse advantage grows as odors overlap more (raise `OVERLAP`) and disappears when odors do not overlap at all. Explanation 3 can be checked directly by measuring how much each MBON's output changes per update in each condition.
+**Experiments that separate them.** Explanation 1 predicts that a dense network with only 22,532 trainable weights learns as fast as the connectome; explanations 2 and 3 predict it stays slow. An earlier draft of this section proposed freezing all but 22,532 dense weights and said explanation 2 predicts that network stays slow "because every connection still carries signal". That was wrong: a frozen weight never changes, so the frozen network's updates touch the same weights as the connectome's, and explanation 2 predicts it learns about as fast. The test actually used shares weights instead (Section 4.8). It ruled out explanation 1 as the whole story but cannot separate 2 from 3, because the shared-weight network both interferes like dense and takes dense-sized steps. The overlap test was then run (Section 4.9): the gap did not grow with overlap, which counts against explanation 2. Explanation 3 is not confirmed either: lowering dense's learning rate made it slower, not faster (Section 4.5), which a simple "dense steps are too big" story does not predict. Measurement then pointed to a fourth explanation that was not on this list: dense MBONs are about four times as active, because each sums four times as many active KCs. Scaling dense activity down removed most of its disadvantage (Section 4.10). This is related to explanation 3 but is not the same thing: it concerns the size of the input the readout learns from, not the size of each KC→MBON update. It does not explain everything, because a connectome network scaled up to dense activity stayed faster than dense. Explanation 2 also predicts that the sparse advantage grows as odors overlap more (raise `OVERLAP`) and disappears when odors do not overlap at all. Explanation 3 can be checked directly by measuring how much each MBON's output changes per update in each condition.
 
 ### 6.2 Why the specific wiring did not matter here
 
@@ -305,15 +410,17 @@ What the null does *not* show is that the real wiring is unimportant in the fly.
 
 ### 6.4 Relation to prior theory
 
-Litwin-Kumar et al. (2017) studied the input side of the KCs and found that sparse input connectivity gives the richest KC representation, while dense input connectivity can win when those input synapses are themselves trained by supervised learning. This study kept the input side fixed and real, and changed the output side, which is trained by a supervised-like gradient. The two results are therefore about different layers and do not test each other. If anything, their finding that supervised training favors dense wiring makes our result a little surprising, which is a reason to take explanation 1 (parameter count) seriously before claiming anything about sparsity itself.
+Litwin-Kumar et al. (2017) studied the input side of the KCs and found that sparse input connectivity gives the richest KC representation, while dense input connectivity can win when those input synapses are themselves trained by supervised learning. This study kept the input side fixed and real, and changed the output side, which is trained by a supervised-like gradient. The two results are therefore about different layers and do not test each other. If anything, their finding that supervised training favors dense wiring makes our result a little surprising, which was a reason to take explanation 1 (parameter count) seriously before claiming anything about sparsity itself. Section 4.8 tested it, and parameter count alone did not explain the result.
 
 ### 6.5 What went wrong in the process, and what it taught
 
 One run (Section 4.5, seeds 20–39) appeared to show that the real wiring learns *worse* than both controls. It was an artifact: the rule for choosing each condition's learning rate picked 0.1 for the connectome over 0.03 because of a 5-episode difference, which is noise. Two lessons follow. A tuning rule needs a tie margin, so that a meaningless difference cannot change the setting. And a surprising result should be checked against the settings that produced it before it is believed. The confirmatory test was designed after this mistake: one comparison, one fixed learning rate, fresh seeds, a threshold stated in advance.
 
+A second mistake was in the reasoning, not the code. The control first proposed for parameter count (freeze the extra dense weights) could not have answered the question, and the report said it could. It was caught by asking, before running anything, "what does each explanation predict *this exact network* will do?" When two explanations predict the same outcome, the experiment cannot tell them apart, however carefully it is run. Even after that, the frozen network's behavior was predicted wrongly (it was much slower, not about as fast). A prediction written down in advance is useful precisely because it can turn out wrong.
+
 ### 6.6 The claim, in one sentence
 
-In a gradient-trained model of the fly mushroom body on one odor-choice task, sparse KC→MBON wiring learned faster than dense wiring, possibly because it has fewer trainable weights, while the real hemibrain wiring did no better than a shuffle with the same number of connections per neuron.
+In a gradient-trained model of the fly mushroom body on one odor-choice task, sparse KC→MBON wiring learned faster than dense wiring, largely because its output neurons were less active, not because it had fewer trainable weights or less interference between similar odors, while the real hemibrain wiring did no better than a shuffle with the same number of connections per neuron.
 
 <details>
 <summary><i>How this section is built</i></summary>
@@ -333,8 +440,8 @@ In a gradient-trained model of the fly mushroom body on one odor-choice task, sp
 
 In order of priority:
 
-1. **Parameter-matched dense control.** Dense wiring with only 22,532 trainable KC→MBON weights and the rest frozen. This decides between explanations 1 and 2 in Section 6.1, and until it is run the main result has a simple alternative explanation.
-2. **Vary odor overlap.** Run the three conditions at `OVERLAP` = 0, 0.25, 0.5 and 0.75. If sparse wiring helps by reducing interference, its advantage should grow with overlap.
+1. **Normalize and re-ask the original question.** Activity scale explained most of the sparse advantage (Section 4.10). Make MBON activity normalized by each MBON's number of connections the default in every condition, then rerun connectome vs shuffle vs dense once on fresh seeds. Whatever difference survives normalization is the part that is about wiring, not scale. Separately, it is open why a scaled-up connectome stays faster than dense; that is worth one measurement, not a new theory.
+2. **Vary odor overlap.** Done (Section 4.9): the advantage did not depend on overlap.
 3. **Compartment-specific learning.** Give each MBON compartment its own learning rate or its own reward signal, including an aversive one. This gives the real wiring a reason to matter and is the most direct test of the original question.
 4. **Save everything.** Write every run's per-seed results to CSV, so that Sections 4.3 and 4.4 can be completed and nothing depends on console output.
 5. **Check the synapse threshold.** Repeat the confirmatory comparison with connections defined at ≥ 1, 5 and 10 synapses.
@@ -377,6 +484,9 @@ python3.13 Fly_Brain4.py --seeds 20                 # Section 4.4
 python3.13 lr_check.py                              # Section 4.5, grid 1 → lr_check_results.csv
 python3.13 lr_check.py --lrs 0.03 0.1 0.3 --test_start 20   # invalid run → lr_check_results_test20.csv
 python3.13 lr_check.py --lrs 0.03 --tune_seeds 1 --test_start 40   # Section 4.6 → lr_check_results_test40.csv
+python3.13 dense_control.py                                         # Section 4.8 → dense_control_seeds60-79.csv
+python3.13 overlap_sweep.py                                         # Section 4.9 → overlap_sweep_seeds80-99.csv
+python3.13 scale_check.py                                           # Section 4.10 → scale_check_seeds110-129.csv
 ```
 
 Note: grid 1 was run before `lr_check.py` gained the `--test_start` option, so its file is named `lr_check_results.csv` rather than `lr_check_results_test0.csv`.
@@ -389,3 +499,6 @@ Note: grid 1 was run before `lr_check.py` gained the `--test_start` option, so i
 | 4.4 | `Fly_Brain4.py`, `figures/fly_brain4_realPN_20seeds.png` |
 | 4.5 | `lr_check_results.csv`, `lr_check_results_test20.csv` |
 | 4.6 | `lr_check_results_test40.csv`, `figures/replication_seeds40-59.png` |
+| 4.8 | `dense_control_seeds60-79.csv` |
+| 4.9 | `overlap_sweep_seeds80-99.csv` (KC overlap computed afterwards from the same seeds) |
+| 4.10 | `scale_check_seeds110-129.csv` (pilot on seeds 900–919 not saved) |
