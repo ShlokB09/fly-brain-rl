@@ -10,7 +10,7 @@
 
 ## 1. Summary
 
-We asked whether a learning network wired like the fruit fly's mushroom body learns differently from networks that differ only in their wiring. We built a model in which odors pass through the real projection-neuron-to-Kenyon-cell wiring of the FlyEM hemibrain, and an agent learns which of five choices each odor predicts through Kenyon cell (KC) to mushroom body output neuron (MBON) weights. Three versions differed only in the KC→MBON wiring: the real connectome, a shuffle that keeps every neuron's number of connections, and all-to-all (dense) wiring. In a test stated before running, on 20 fresh random seeds, the sparse real wiring reached 90% of the best possible score in 788 episodes versus 1,140 for dense wiring (p = 0.005). The real wiring was no better than the shuffle on any measure in any of four runs, and across 40 seeds it was at most about 70 episodes (9%) faster. In this model, then, *how many* connections each neuron has affects learning speed and *which* neurons connect does not. Dense wiring also has 3.9 times more trainable weights, so a second stated test (seeds 60–79) gave a dense network exactly the connectome's 22,532 trainable weights by sharing weights between connections. It was slower still (1,500 vs 770 episodes, p < 0.001), so the extra weights alone do not explain why dense learns more slowly. A third stated test (seeds 80–99) varied how similar the odors are: dense stayed about 1.4 times slower at every level, with no sign that the gap grows as odors become more alike, which counts against the most natural explanation (interference between similar odors). A fourth stated test (seeds 110–129) found a more mundane cause: a dense output neuron sums about four times as many active inputs, so it is about four times as active. Scaling dense activity down to the connectome's level made dense faster (830 vs 1,055 episodes, p = 0.011) and closed most of the gap (76%, 95% CI 36% to 123%), though scaling the connectome up did not make it as slow as dense. In this model, then, much of the "sparse advantage" is an activity-scale effect, a modeling detail rather than a property of the fly's wiring. Finally, a model with separate reward and punishment compartments (labeled from the hemibrain's dopamine neurons) and a second, non-odor input channel gave the real wiring real structure to use: it concentrates the non-odor Kenyon cells onto a few output neurons. The real wiring then learned the non-odor cues *more slowly* than a shuffle (2,665 vs 2,075 episodes), against the prediction made beforehand, but the stated test just missed the threshold (p = 0.056). A rerun on 40 fresh seeds, stated in advance to decide on its own, missed by the same margin (2,738 vs 2,370 episodes, p = 0.057). Three runs lean the same way, so a small slowing is plausible, but it is not established. **When the gradient-descent learner was replaced with a fly-like dopamine-gated rule (synapses weaken only where a KC is active and its compartment's dopamine fires; fixed approach/avoid output), the result flipped: the real wiring learned the non-odor cues better than the shuffle (average score 0.882 vs 0.841, p = 0.002, 100 fresh seeds, stated in advance).** This is the first time in the project that the real wiring beat the shuffle. The effect is small (4 percentage points) and comes from one model with settings chosen on pilot seeds, so it needs a replication. The model learns by gradient descent rather than by dopamine, and it has not been compared with real flies.
+We asked whether a learning network wired like the fruit fly's mushroom body learns differently from networks that differ only in their wiring. We built a model in which odors pass through the real projection-neuron-to-Kenyon-cell wiring of the FlyEM hemibrain, and an agent learns which of five choices each odor predicts through Kenyon cell (KC) to mushroom body output neuron (MBON) weights. Three versions differed only in the KC→MBON wiring: the real connectome, a shuffle that keeps every neuron's number of connections, and all-to-all (dense) wiring. In a test stated before running, on 20 fresh random seeds, the sparse real wiring reached 90% of the best possible score in 788 episodes versus 1,140 for dense wiring (p = 0.005). The real wiring was no better than the shuffle on any measure in any of four runs, and across 40 seeds it was at most about 70 episodes (9%) faster. In this model, then, *how many* connections each neuron has affects learning speed and *which* neurons connect does not. Dense wiring also has 3.9 times more trainable weights, so a second stated test (seeds 60–79) gave a dense network exactly the connectome's 22,532 trainable weights by sharing weights between connections. It was slower still (1,500 vs 770 episodes, p < 0.001), so the extra weights alone do not explain why dense learns more slowly. A third stated test (seeds 80–99) varied how similar the odors are: dense stayed about 1.4 times slower at every level, with no sign that the gap grows as odors become more alike, which counts against the most natural explanation (interference between similar odors). A fourth stated test (seeds 110–129) found a more mundane cause: a dense output neuron sums about four times as many active inputs, so it is about four times as active. Scaling dense activity down to the connectome's level made dense faster (830 vs 1,055 episodes, p = 0.011) and closed most of the gap (76%, 95% CI 36% to 123%), though scaling the connectome up did not make it as slow as dense. In this model, then, much of the "sparse advantage" is an activity-scale effect, a modeling detail rather than a property of the fly's wiring. Finally, a model with separate reward and punishment compartments (labeled from the hemibrain's dopamine neurons) and a second, non-odor input channel gave the real wiring real structure to use: it concentrates the non-odor Kenyon cells onto a few output neurons. The real wiring then learned the non-odor cues *more slowly* than a shuffle (2,665 vs 2,075 episodes), against the prediction made beforehand, but the stated test just missed the threshold (p = 0.056). A rerun on 40 fresh seeds, stated in advance to decide on its own, missed by the same margin (2,738 vs 2,370 episodes, p = 0.057). Three runs lean the same way, so a small slowing is plausible, but it is not established. **When the gradient-descent learner was replaced with a fly-like dopamine-gated rule (synapses weaken only where a KC is active and its compartment's dopamine fires; fixed approach/avoid output), the result flipped: the real wiring learned the non-odor cues better than the shuffle (average score 0.882 vs 0.841, p = 0.002, 100 fresh seeds, stated in advance).** This is the first time in the project that the real wiring beat the shuffle. It replicated on 100 more fresh seeds (0.896 vs 0.833, p < 0.001) and held with more odor overlap and with half the learning rates. The advantage is specific: the real wiring makes the fly much better at learning to *avoid* punished non-odor cues (98% vs 84% correct), not at learning to approach rewarded ones. In the model this traces to the non-odor Kenyon cells converging on a few small punishment-compartment output neurons. It is still one model, with a learning rule and an output scheme chosen by us, and it has not been compared with real flies. The model learns by gradient descent rather than by dopamine, and it has not been compared with real flies.
 
 <details>
 <summary><i>How this section is built</i></summary>
@@ -149,6 +149,7 @@ Two-sided paired sign-flip permutation test on the per-seed differences (10,000 
 | Fly_Brain5, two signals and two channels (Section 4.11) | 130–149 (never used before); pilot on throwaway seeds 900–907 |
 | Fly_Brain5 rerun (Section 4.11) | 150–189 (never used before) |
 | Fly_Brain6, dopamine rule (Section 4.12) | 190–289 (never used before); settings chosen on throwaway seeds 900–905, pilot 910–915 |
+| Fly_Brain6 replication and robustness (Section 4.13) | 290–389, 390–489 (overlap 0.25), 490–589 (η 0.05, ρ 0.005) |
 
 Tuning and testing use different seeds, because choosing the best setting on the same seeds you report flatters every condition by luck.
 
@@ -431,7 +432,45 @@ The connectome was again slower on non-odor cues, by 368 episodes (bootstrap CI 
 - **The learning rule decided the direction.** With gradient descent and a trained readout (Section 4.11), the connectome leaned *worse* on the same channel; with the fly's own rule, it is better. One reading: a trained readout can route around any wiring, and the dedicated non-odor MBONs are an advantage only to a learner that cannot re-route. This is a hypothesis, not a result.
 - The effect is small: 4 percentage points of average score.
 - It rests on one model with several choices (overlap 0, η, ρ, the valence readout, all PAM compartments sharing one reward signal). They were fixed before the run and did not favor either condition by design, but a different reasonable model could give a different answer.
-- The mechanism is not shown. A plausible one: in the connectome, a non-odor cue's KCs land mostly on a few MBONs, so dopamine-driven depression changes those MBONs' output a lot; in the shuffle the same depression is spread thinly over many MBONs and moves the approach drive less. This can be measured directly.
+- The mechanism was then measured (Section 4.13).
+
+### 4.13 Mechanism, replication and robustness of 4.12
+
+**Mechanism (`mechanism6.py`, descriptive, on the 4.12 seeds 190–289).** The first guess (a general "concentration makes each pairing count for more") was checked first and was wrong: averaged over all cues, one reward pairing moved a cue's own drive about equally in both conditions (+2%), with equal spill-over onto other cues. Splitting non-odor cues by valence showed what was going on:
+
+| Non-odor cues | connectome | shuffle |
+|---|---|---|
+| Bad (punished): share correct after training | 0.99 | 0.80 |
+| Good (rewarded): share correct after training | 0.74 | 0.82 |
+| Bad: drive change from one punishment pairing | 0.112 | 0.091 |
+| Good: drive change from one reward pairing | 0.092 | 0.093 |
+| MBONs reached by a cue's KCs (reward / punishment) | 9.5 / 10.1 | 17.3 / 17.7 |
+
+The real wiring's advantage is in learning to **avoid punished** non-odor cues. In the connectome the non-odor KCs converge onto a few small MBONs, several of them in punishment compartments (MBON19 α2p3p, 45% of its KC input; MBON35 γ2; MBON33 γ2γ3, labeled punishment at PAM share 0.42), so one punishment pairing moves the approach drive about 23% more than in the shuffle. Two caveats: part of the size of this effect comes from normalizing MBON activity by in-degree, which amplifies small MBONs, and MBON33's label rests on a 42/58 split. This analysis was done after seeing the 4.12 result, so it was used only to state the predictions below.
+
+**Replication (seeds 290–389).** Stated in the script before the run: the same primary test, plus two predictions from the mechanism, each at p < 0.025 (0.05 split over two tests): connectome higher on bad non-odor cues, connectome *lower* on good non-odor cues.
+
+| | auc_nonodor | auc_nonodor_bad | auc_nonodor_good | auc_odor | never 0.9 (non-odor) |
+|---|---|---|---|---|---|
+| connectome | 0.896 ± 0.07 | 0.984 ± 0.02 | 0.807 ± 0.15 | 0.963 | 5 of 100 |
+| degree_shuffle | 0.833 ± 0.11 | 0.838 ± 0.18 | 0.828 ± 0.20 | 0.968 | 14 of 100 |
+| p | **< 0.001** | **< 0.001** | 0.42 | 0.25 | |
+
+- **Primary: replicated.** +0.063 (95% CI +0.037 to +0.089), p < 0.001, connectome better on 65 of 100 seeds; slightly larger than in 4.12 (+0.041).
+- **Prediction 2 (better on punished cues): confirmed**, 0.984 vs 0.838, p < 0.001.
+- **Prediction 3 (worse on rewarded cues): not confirmed**, 0.807 vs 0.828, p = 0.42. The connectome is not detectably worse at appetitive learning; the 4.13 mechanism table's 0.74 vs 0.82 did not hold up. The honest summary is "much better at aversive, about the same at appetitive".
+- Odor cues: no difference again (p = 0.25).
+
+**Robustness (descriptive).**
+
+| Setting (seeds) | connectome | shuffle | difference (95% CI) | better on | bad cues: conn / shuffle |
+|---|---|---|---|---|---|
+| Overlap 0.25 (390–489) | 0.877 | 0.815 | +0.062 (+0.035 to +0.088) | 65 / 100 | 0.983 / 0.819 |
+| η 0.05, ρ 0.005 (490–589) | 0.919 | 0.854 | +0.066 (+0.044 to +0.088) | 78 / 100 | 0.990 / 0.841 |
+
+The effect has the same direction and nearly the same size under both changes, and in both it comes from the punished cues (rewarded cues: p = 0.12 and 0.43).
+
+**What the evidence now supports.** In this model with a fly-like learning rule, the real hemibrain KC→MBON wiring makes the non-odor KC channel substantially better at aversive learning than a degree-matched shuffle (three runs of 100 fresh seeds, p < 0.001 each, two different settings), because the hemibrain routes those KCs onto a few punishment-compartment MBONs. Odor learning is unaffected. What it does not support: anything about real flies (no behavioral comparison), any claim about which sense the non-odor channel carries (inputs mostly untyped), or robustness to other learning rules or output schemes, and the dependence on in-degree normalization has not been tested.
 
 ### 4.7 What the evidence supports
 
@@ -442,7 +481,8 @@ The connectome was again slower on non-odor cues, by 368 episodes (bootstrap CI 
 | Much of the sparse advantage comes from dense MBONs being ~4× more active | Scaling dense activity down made it faster (p = 0.011) and closed 76% of the gap (CI 36–123%); but scaling the connectome up barely slowed it (Section 4.10) | Partly supported |
 | The sparse advantage comes from less interference between similar odors | The gap did not grow as KC codes went from 21% to 77% shared; growth above ~13% ruled out (Section 4.9) | Not supported |
 | The real hemibrain wiring beats a degree-matched shuffle | Null in Fly_Brain3, Fly_Brain4, lr check and replication; with two signals and a non-odor channel, the connectome was if anything *slower* on non-odor cues (p = 0.056, Section 4.11) | Not supported |
-| With a fly-like dopamine rule, the real wiring beats a degree-matched shuffle on the non-odor channel | +0.041 average score, p = 0.002, 100 fresh seeds, stated in advance; prediction made beforehand (Section 4.12) | Supported in this model, once; needs replication |
+| With a fly-like dopamine rule, the real wiring beats a degree-matched shuffle on the non-odor channel | +0.041 average score, p = 0.002, 100 fresh seeds, stated in advance; prediction made beforehand (Section 4.12) | Supported in this model: replicated on fresh seeds and under two other settings (Section 4.13) |
+| ...specifically for aversive learning | Punished non-odor cues: 0.98 vs 0.84 (p < 0.001, stated in advance); rewarded cues no difference (p = 0.42) | Supported in this model |
 | Which KCs connect makes any difference, when KCs differ (gradient descent) | Connectome slower on non-odor cues in pilot and two stated runs (by 650, 590 and 368 episodes); both stated tests p ≈ 0.06 (Section 4.11) | Suggestive, not established |
 | Sparsity changes final performance, generalization or reversal | No consistent effect after correction | Not supported |
 | The model learns like a fly | No fly data compared | Untested |
@@ -505,7 +545,7 @@ A second mistake was in the reasoning, not the code. The control first proposed 
 
 ### 6.6 The claim, in one sentence
 
-In a gradient-trained model of the fly mushroom body on one odor-choice task, sparse KC→MBON wiring learned faster than dense wiring, in large part because its output neurons were less active, not because it had fewer trainable weights or less interference between similar odors, while the real hemibrain wiring did no better than a shuffle with the same number of connections per neuron, and, once it had a non-odor channel to route, it was if anything slightly slower under gradient descent (two stated tests at p ≈ 0.06) but measurably better under a fly-like dopamine learning rule (p = 0.002, one run).
+In a gradient-trained model of the fly mushroom body on one odor-choice task, sparse KC→MBON wiring learned faster than dense wiring, in large part because its output neurons were less active, not because it had fewer trainable weights or less interference between similar odors, while the real hemibrain wiring did no better than a shuffle with the same number of connections per neuron, and, once it had a non-odor channel to route, it was if anything slightly slower under gradient descent (two stated tests at p ≈ 0.06) but better under a fly-like dopamine learning rule (replicated, p < 0.001), specifically at learning to avoid punished non-odor cues.
 
 <details>
 <summary><i>How this section is built</i></summary>
@@ -525,7 +565,7 @@ In a gradient-trained model of the fly mushroom body on one odor-choice task, sp
 
 In order of priority:
 
-1. **Replicate Section 4.12 and find its mechanism.** Rerun Fly_Brain6 on fresh seeds (290+) with the same stated test. Then measure, per trial, how much one dopamine pairing changes the approach drive in connectome vs shuffle; the concentration explanation predicts a larger change in the connectome. Also check that the effect survives other reasonable settings (OVERLAP 0.25, other η/ρ) before calling it robust.
+1. **Test the dependence on normalization and readout.** The aversive advantage (Section 4.13) may lean on dividing MBON activity by in-degree, which amplifies the small punishment MBONs the non-odor KCs target. Rerun the replication with no normalization (raw sums) and with the approach drive weighted by synapse count, as stated tests. If the effect survives, compare with fly data: is visual or other non-odor aversive learning known to depend on γ2 / α2p3p compartments? That literature check is the bridge from the model to biology.
 2. **Vary odor overlap.** Done (Section 4.9): the advantage did not depend on overlap.
 3. **Compartment-specific learning.** Give each MBON compartment its own learning rate or its own reward signal, including an aversive one. This gives the real wiring a reason to matter and is the most direct test of the original question.
 4. **Save everything.** Write every run's per-seed results to CSV, so that Sections 4.3 and 4.4 can be completed and nothing depends on console output.
@@ -576,6 +616,10 @@ python3.13 fetch_dan_mbon.py       # → dan_mbon.npz, kc_other_input.csv (Secti
 python3.13 Fly_Brain5.py                                            # Section 4.11 → fly_brain5_seeds130-149.csv
 python3.13 Fly_Brain5.py --seed_start 150 --seeds 40               # Section 4.11 rerun → fly_brain5_seeds150-189.csv
 python3.13 Fly_Brain6.py                                            # Section 4.12 → fly_brain6_seeds190-289.csv
+python3.13 mechanism6.py                                            # Section 4.13 mechanism (descriptive)
+python3.13 Fly_Brain6.py --seed_start 290 --seeds 100               # Section 4.13 replication
+python3.13 Fly_Brain6.py --seed_start 390 --seeds 100 --overlap 0.25
+python3.13 Fly_Brain6.py --seed_start 490 --seeds 100 --eta 0.05 --rho 0.005
 ```
 
 Note: grid 1 was run before `lr_check.py` gained the `--test_start` option, so its file is named `lr_check_results.csv` rather than `lr_check_results_test0.csv`.
@@ -593,3 +637,4 @@ Note: grid 1 was run before `lr_check.py` gained the `--test_start` option, so i
 | 4.10 | `scale_check_seeds110-129.csv` (pilot on seeds 900–919 not saved) |
 | 4.11 | `dan_mbon.npz`, `kc_other_input.csv`, `fly_brain5_seeds130-149.csv`, `fly_brain5_seeds150-189.csv` (pilot on seeds 900–907 not saved) |
 | 4.12 | `fly_brain6_seeds190-289.csv` (settings and pilot runs on seeds 900–915 not saved) |
+| 4.13 | `mechanism6.py` output, `fly_brain6_seeds290-389.csv`, `fly_brain6_seeds390-489_ov0.25_eta0.1_rho0.01.csv`, `fly_brain6_seeds490-589_ov0.0_eta0.05_rho0.005.csv` |

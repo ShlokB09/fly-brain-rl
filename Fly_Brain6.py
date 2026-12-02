@@ -55,6 +55,17 @@ Decision rule (stated before the real run, seeds 190-289):
   ONE primary test: connectome vs degree_shuffle on auc_nonodor, two-sided
   paired sign-flip, p < 0.05. Everything else is exploratory.
 
+Replication (stated 2026-12-02, after the first run and the mechanism check,
+before any replication run):
+  python3.13 Fly_Brain6.py --seed_start 290 --seeds 100
+  PRIMARY: same test (connectome vs shuffle, auc_nonodor, p < 0.05).
+  Two secondary predictions from mechanism6.py, each at p < 0.025:
+    connectome HIGHER on auc_nonodor_bad (learning to avoid punished cues)
+    connectome LOWER  on auc_nonodor_good (learning to approach rewarded cues)
+Robustness (descriptive, direction and CI only):
+  python3.13 Fly_Brain6.py --seed_start 390 --seeds 100 --overlap 0.25
+  python3.13 Fly_Brain6.py --seed_start 490 --seeds 100 --eta 0.05 --rho 0.005
+
 Run:  python3.13 Fly_Brain6.py --check     (smoke test)
       python3.13 Fly_Brain6.py             (seeds 190-289)
 Needs Fly_Brain4.py, Fly_Brain5.py, kc_mbon_adjacency.npz, pn_kc_adjacency.npz,
@@ -137,7 +148,9 @@ class Conditioning:
 def scores(agent, task, active, naive):
     drive = np.array([agent.approach_drive(a) for a in active])
     correct = (drive > naive) == task.good
-    return correct[:N_CUES].mean(), correct[N_CUES:].mean()
+    non = correct[N_CUES:]
+    good_non = task.good[N_CUES:]
+    return correct[:N_CUES].mean(), non.mean(), non[good_non].mean(), non[~good_non].mean()
 
 
 # ---------------------------------------------------------------- one run
@@ -146,7 +159,9 @@ def init_worker():
 
 
 def run_one(job):
-    seed, name, trials, eval_every = job
+    seed, name, trials, eval_every, settings = job
+    global OVERLAP, ETA, RHO
+    OVERLAP, ETA, RHO = settings          # each worker process gets the run's settings
     D = _DATA
     rng = np.random.default_rng(seed)
     mask = D["M"] if name == "connectome" else fb.degree_preserving_shuffle(D["M"], rng)
@@ -170,6 +185,7 @@ def run_one(job):
 
     return {"seed": seed, "condition": name,
             "auc_odor": curve[:, 0].mean(), "auc_nonodor": curve[:, 1].mean(),
+            "auc_nonodor_good": curve[:, 2].mean(), "auc_nonodor_bad": curve[:, 3].mean(),
             "speed_odor": speed(0), "speed_nonodor": speed(1),
             "final_odor": curve[-1, 0], "final_nonodor": curve[-1, 1]}
 
@@ -183,14 +199,19 @@ def main():
     parser.add_argument("--trials", type=int, default=2000)
     parser.add_argument("--eval_every", type=int, default=20)
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    parser.add_argument("--overlap", type=float, default=OVERLAP, help="robustness checks only")
+    parser.add_argument("--eta", type=float, default=ETA, help="robustness checks only")
+    parser.add_argument("--rho", type=float, default=RHO, help="robustness checks only")
     args = parser.parse_args()
     if args.check:
         args.seeds, args.trials = 1, 200
         print("CHECK MODE: 1 seed, 200 trials. Only tests that it runs; ignore the numbers.")
 
     seeds = range(args.seed_start, args.seed_start + args.seeds)
-    print(f"Seeds {seeds.start}-{seeds.stop - 1}, eta {ETA}, rho {RHO}, {args.trials} trials, {args.workers} workers")
-    jobs = [(s, c, args.trials, args.eval_every) for s in seeds for c in CONDITIONS]
+    print(f"Seeds {seeds.start}-{seeds.stop - 1}, overlap {args.overlap}, eta {args.eta}, rho {args.rho}, "
+          f"{args.trials} trials, {args.workers} workers")
+    settings = (args.overlap, args.eta, args.rho)
+    jobs = [(s, c, args.trials, args.eval_every, settings) for s in seeds for c in CONDITIONS]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers, initializer=init_worker) as ex:
         futures = [ex.submit(run_one, j) for j in jobs]
@@ -200,7 +221,8 @@ def main():
                 print(f"  {i}/{len(jobs)} runs done", flush=True)
     df = pd.DataFrame(rows).sort_values(["condition", "seed"])
     never = args.trials + args.eval_every
-    metrics = ["auc_nonodor", "auc_odor", "speed_nonodor", "speed_odor", "final_nonodor", "final_odor"]
+    metrics = ["auc_nonodor", "auc_odor", "speed_nonodor", "speed_odor", "final_nonodor", "final_odor",
+               "auc_nonodor_good", "auc_nonodor_bad"]
     for m in ["speed_nonodor", "speed_odor"]:
         df[m + "_n"] = df[m].isna()
         df[m] = df[m].fillna(never)
@@ -227,7 +249,8 @@ def main():
         for m in metrics[1:]:
             print(f"  {m:<14} p = {fb.paired_permutation_p(tab['connectome'][m], tab['degree_shuffle'][m], rng):.3f}")
 
-    name = "fly_brain6_check.csv" if args.check else f"fly_brain6_seeds{seeds.start}-{seeds.stop - 1}.csv"
+    tag = "" if settings == (0.0, 0.1, 0.01) else f"_ov{args.overlap}_eta{args.eta}_rho{args.rho}"
+    name = "fly_brain6_check.csv" if args.check else f"fly_brain6_seeds{seeds.start}-{seeds.stop - 1}{tag}.csv"
     out = os.path.join(HERE, name)
     df.to_csv(out, index=False)
     print(f"\nAll runs saved to {out}")
