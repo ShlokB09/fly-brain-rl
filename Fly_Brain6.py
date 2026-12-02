@@ -1,0 +1,237 @@
+"""
+Fly_Brain6.py - The same circuit as Fly_Brain5, but it learns like a fly:
+no gradient descent, no trained readout, only dopamine-gated plasticity.
+
+Learning rule (a "three-factor" rule; Hige et al. 2015, Aso et al. 2014):
+  A KC->MBON synapse changes only if the KC is active on that trial.
+    - if the MBON's compartment gets its dopamine signal: the synapse is
+      DEPRESSED      w -= eta * w
+    - if not: it slowly RECOVERS toward full strength   w += rho * (1 - w)
+  Reward compartments (PAM) get dopamine when the trial is rewarded,
+  punishment compartments (PPL1) when it is punished. Weights stay in [0, 1].
+  Nothing else in the model learns.
+
+Behavior (fixed, not learned; the valence logic of Aso et al. 2014):
+  MBONs in reward compartments push the fly AWAY, MBONs in punishment
+  compartments push it TOWARD. So
+      approach drive = mean(punishment-MBON activity) - mean(reward-MBON activity)
+  Reward depresses the "away" MBONs for that cue -> the fly approaches it.
+  Punishment depresses the "toward" MBONs -> the fly avoids it.
+  The fly approaches a cue if its drive is above the drive the same cue had
+  before any learning (its naive response), and avoids it otherwise.
+
+Task (classical conditioning, like fly training in a T-maze):
+  10 odor cues + 10 non-odor cues, as in Fly_Brain5. In each channel, 5 cues
+  are "good" (reward 80% of trials, punishment 10%) and 5 are "bad" (reward
+  10%, punishment 80%). Each trial presents one cue at random with its outcome;
+  the fly does not choose during training.
+  Test every 20 trials: score = share of cues the fly treats correctly
+  (approach good, avoid bad). 0.5 = chance, 1.0 = perfect.
+
+Everything else as Fly_Brain5: real PN->KC and non-odor->KC wiring, top 5% of
+reachable KCs active, MBON activity normalized by each MBON's KC input count,
+24 reward and 26 punishment MBONs from the hemibrain dopamine labels.
+
+Settings, chosen on throwaway seeds 900-905 BEFORE the real run, looking only
+at whether learning works (pooled over both conditions, never at the difference):
+  - OVERLAP = 0 (Fly_Brain4/5 used 0.5). With a purely local rule there is no
+    trained readout to pull similar cues apart, and at 0.5 two cues share ~55%
+    of their active KCs: good and bad cues then depress mostly the same synapses
+    and nothing is learned well (final scores ~0.7). At 0 they share ~20%.
+    This is the reason flies keep KC codes sparse and decorrelated (Lin et al. 2014).
+  - eta 0.1, rho 0.01 (also tried 0.05/0, 0.1/0, 0.3/0.03: all similar).
+  - The non-odor channel only reaches ~0.8 at best (8 active KCs per cue), so
+    "trials to 0.9" is often never reached there. The primary metric is
+    therefore the AVERAGE score over the whole training run, which rewards
+    both learning fast and learning well, and has no ceiling problem.
+
+Conditions: connectome, degree_shuffle (new shuffle per seed).
+Metrics:
+  auc_nonodor / auc_odor     - mean test score over all of training (higher = better)
+  speed_nonodor / speed_odor - trials until the score first reaches 0.9
+  final_nonodor / final_odor - score at the end
+
+Decision rule (stated before the real run, seeds 190-289):
+  ONE primary test: connectome vs degree_shuffle on auc_nonodor, two-sided
+  paired sign-flip, p < 0.05. Everything else is exploratory.
+
+Run:  python3.13 Fly_Brain6.py --check     (smoke test)
+      python3.13 Fly_Brain6.py             (seeds 190-289)
+Needs Fly_Brain4.py, Fly_Brain5.py, kc_mbon_adjacency.npz, pn_kc_adjacency.npz,
+dan_mbon.npz and kc_other_input.csv in the same folder. No PyTorch needed by
+this file itself (the helpers it imports do load it).
+"""
+import os
+import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
+import numpy as np
+import pandas as pd
+
+import Fly_Brain4 as fb
+import Fly_Brain5 as fb5
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ETA = 0.1            # depression per dopamine pairing
+RHO = 0.01           # recovery per unpaired activation
+N_CUES = 10          # per channel
+OVERLAP = 0.0        # see 'Settings' in the docstring
+CRITERION = 0.9
+CONDITIONS = ["connectome", "degree_shuffle"]
+_DATA = {}
+
+
+# ---------------------------------------------------------------- circuit
+class DopamineMB:
+    def __init__(self, mask, G, H, olfactory, reward_mbon):
+        self.mask = mask.T.astype(bool)                       # [mbon, kc]
+        self.G, self.H = G, H
+        self.norm = mask.shape[0] / mask.sum(0)                # normalize by in-degree
+        self.rew = reward_mbon
+        self.w = np.ones(self.mask.shape)                      # all synapses start at full strength
+        self.k_odor = max(1, int(fb5.KC_ACTIVE * olfactory.sum()))
+        self.k_other = max(1, int(fb5.KC_ACTIVE * (~olfactory).sum()))
+
+    def kc_activity(self, odor, other):
+        drive = odor @ self.G + other @ self.H
+        k = self.k_odor if odor.sum() > 0 else self.k_other
+        thresh = np.sort(drive)[-k]
+        return (drive >= thresh) & (drive > 0)                 # boolean, [kc]
+
+    def mbon(self, active):
+        n = max(1, active.sum())
+        return (self.w[:, active] * self.mask[:, active]).sum(1) / n * self.norm
+
+    def approach_drive(self, active):
+        m = self.mbon(active)
+        return m[~self.rew].mean() - m[self.rew].mean()
+
+    def learn(self, active, reward, punish):
+        da = np.where(self.rew, reward, punish).astype(bool)   # which compartments get dopamine
+        syn = self.mask[:, active]
+        w = self.w[:, active]
+        w = np.where(da[:, None], w - ETA * w, w + RHO * (1 - w))
+        self.w[:, active] = np.where(syn, w, self.w[:, active])
+
+
+# ---------------------------------------------------------------- task
+class Conditioning:
+    def __init__(self, rng, n_odor_units, n_other_units):
+        def cues(n_units):
+            shared = rng.exponential(size=n_units)
+            return np.stack([OVERLAP * shared + (1 - OVERLAP) * rng.exponential(size=n_units)
+                             for _ in range(N_CUES)])
+        od, ot = cues(n_odor_units), cues(n_other_units)
+        self.odor = np.concatenate([od, np.zeros_like(od)])
+        self.other = np.concatenate([np.zeros_like(ot), ot])
+        good = np.concatenate([rng.permutation([1] * 5 + [0] * 5) for _ in range(2)]).astype(bool)
+        self.good = good
+        self.p_reward = np.where(good, 0.8, 0.1)
+        self.p_punish = np.where(good, 0.1, 0.8)
+        self.rng = rng
+
+    def outcome(self, c):
+        u = self.rng.random()
+        return (u < self.p_reward[c]), (self.p_reward[c] <= u < self.p_reward[c] + self.p_punish[c])
+
+
+def scores(agent, task, active, naive):
+    drive = np.array([agent.approach_drive(a) for a in active])
+    correct = (drive > naive) == task.good
+    return correct[:N_CUES].mean(), correct[N_CUES:].mean()
+
+
+# ---------------------------------------------------------------- one run
+def init_worker():
+    _DATA.update(fb5.load_data())
+
+
+def run_one(job):
+    seed, name, trials, eval_every = job
+    D = _DATA
+    rng = np.random.default_rng(seed)
+    mask = D["M"] if name == "connectome" else fb.degree_preserving_shuffle(D["M"], rng)
+    task = Conditioning(np.random.default_rng(seed), D["G"].shape[0], D["H"].shape[0])
+    agent = DopamineMB(mask, D["G"], D["H"], D["olfactory"], D["reward_mbon"])
+    active = [agent.kc_activity(task.odor[c], task.other[c]) for c in range(2 * N_CUES)]
+    naive = np.array([agent.approach_drive(a) for a in active])
+    order = np.random.default_rng(seed + 10_000)
+    curve = []
+    for t in range(trials):
+        c = int(order.integers(2 * N_CUES))
+        r, p = task.outcome(c)
+        agent.learn(active[c], r, p)
+        if (t + 1) % eval_every == 0:
+            curve.append(scores(agent, task, active, naive))
+    curve = np.array(curve)
+
+    def speed(col):
+        hit = np.nonzero(curve[:, col] >= CRITERION)[0]
+        return (hit[0] + 1) * eval_every if len(hit) else np.nan
+
+    return {"seed": seed, "condition": name,
+            "auc_odor": curve[:, 0].mean(), "auc_nonodor": curve[:, 1].mean(),
+            "speed_odor": speed(0), "speed_nonodor": speed(1),
+            "final_odor": curve[-1, 0], "final_nonodor": curve[-1, 1]}
+
+
+# ---------------------------------------------------------------- main
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--seed_start", type=int, default=190)
+    parser.add_argument("--seeds", type=int, default=100)
+    parser.add_argument("--trials", type=int, default=2000)
+    parser.add_argument("--eval_every", type=int, default=20)
+    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    args = parser.parse_args()
+    if args.check:
+        args.seeds, args.trials = 1, 200
+        print("CHECK MODE: 1 seed, 200 trials. Only tests that it runs; ignore the numbers.")
+
+    seeds = range(args.seed_start, args.seed_start + args.seeds)
+    print(f"Seeds {seeds.start}-{seeds.stop - 1}, eta {ETA}, rho {RHO}, {args.trials} trials, {args.workers} workers")
+    jobs = [(s, c, args.trials, args.eval_every) for s in seeds for c in CONDITIONS]
+    rows = []
+    with ProcessPoolExecutor(max_workers=args.workers, initializer=init_worker) as ex:
+        futures = [ex.submit(run_one, j) for j in jobs]
+        for i, f in enumerate(as_completed(futures), 1):
+            rows.append(f.result())
+            if i % 10 == 0 or i == len(jobs):
+                print(f"  {i}/{len(jobs)} runs done", flush=True)
+    df = pd.DataFrame(rows).sort_values(["condition", "seed"])
+    never = args.trials + args.eval_every
+    metrics = ["auc_nonodor", "auc_odor", "speed_nonodor", "speed_odor", "final_nonodor", "final_odor"]
+    for m in ["speed_nonodor", "speed_odor"]:
+        df[m + "_n"] = df[m].isna()
+        df[m] = df[m].fillna(never)
+
+    print(f"\n{args.seeds} seed(s). mean ± SD (speeds count 'never reached 0.9' as {never})")
+    print(f"{'':<16}" + "".join(f"{m:>17}" for m in metrics) + "   never (non-odor/odor)")
+    tab = {c: {m: df[df.condition == c][m].to_numpy(dtype=float) for m in metrics} for c in CONDITIONS}
+    for c in CONDITIONS:
+        sub = df[df.condition == c]
+        print(f"{c:<16}" + "".join(f"{v.mean():>9.3g} ± {v.std():<6.2g}" for v in tab[c].values())
+              + f"   {sub.speed_nonodor_n.sum()}/{sub.speed_odor_n.sum()}")
+
+    if args.seeds >= 5:
+        rng = np.random.default_rng(0)
+        a, b = tab["connectome"]["auc_nonodor"], tab["degree_shuffle"]["auc_nonodor"]
+        d = a - b
+        boot = [rng.choice(d, len(d)).mean() for _ in range(10_000)]
+        print("\nPRIMARY TEST (stated before the run): connectome vs degree_shuffle, auc_nonodor, p < 0.05")
+        print(f"  connectome {a.mean():.3f} vs shuffle {b.mean():.3f}, difference {d.mean():+.3f} "
+              f"(95% CI {np.percentile(boot, 2.5):+.3f} to {np.percentile(boot, 97.5):+.3f}), "
+              f"p = {fb.paired_permutation_p(a, b, rng):.3f}, connectome better on {(d > 0).sum()}, "
+              f"worse on {(d < 0).sum()} of {len(d)} seeds")
+        print("\nExploratory, connectome vs shuffle:")
+        for m in metrics[1:]:
+            print(f"  {m:<14} p = {fb.paired_permutation_p(tab['connectome'][m], tab['degree_shuffle'][m], rng):.3f}")
+
+    name = "fly_brain6_check.csv" if args.check else f"fly_brain6_seeds{seeds.start}-{seeds.stop - 1}.csv"
+    out = os.path.join(HERE, name)
+    df.to_csv(out, index=False)
+    print(f"\nAll runs saved to {out}")
+
+
+if __name__ == "__main__":
+    main()
