@@ -66,6 +66,14 @@ Robustness (descriptive, direction and CI only):
   python3.13 Fly_Brain6.py --seed_start 390 --seeds 100 --overlap 0.25
   python3.13 Fly_Brain6.py --seed_start 490 --seeds 100 --eta 0.05 --rho 0.005
 
+Normalization check (stated 2026-12-03, before any run with --norm none):
+  python3.13 Fly_Brain6.py --seed_start 590 --seeds 100 --norm none
+  MBON activity is a raw sum (no division by KC input count), everything else
+  as the main run. PRIMARY: connectome vs shuffle, auc_nonodor, p < 0.05.
+  SECONDARY: connectome vs shuffle, auc_nonodor_bad, p < 0.025.
+  If both pass, the aversive advantage does not depend on normalization.
+  If neither passes, it was produced by normalization amplifying small MBONs.
+
 Run:  python3.13 Fly_Brain6.py --check     (smoke test)
       python3.13 Fly_Brain6.py             (seeds 190-289)
 Needs Fly_Brain4.py, Fly_Brain5.py, kc_mbon_adjacency.npz, pn_kc_adjacency.npz,
@@ -86,6 +94,7 @@ ETA = 0.1            # depression per dopamine pairing
 RHO = 0.01           # recovery per unpaired activation
 N_CUES = 10          # per channel
 OVERLAP = 0.0        # see 'Settings' in the docstring
+NORM = "indegree"    # MBON activity: 'indegree' (divide by KC input count) or 'none' (raw sum)
 CRITERION = 0.9
 CONDITIONS = ["connectome", "degree_shuffle"]
 _DATA = {}
@@ -96,7 +105,7 @@ class DopamineMB:
     def __init__(self, mask, G, H, olfactory, reward_mbon):
         self.mask = mask.T.astype(bool)                       # [mbon, kc]
         self.G, self.H = G, H
-        self.norm = mask.shape[0] / mask.sum(0)                # normalize by in-degree
+        self.norm = mask.shape[0] / mask.sum(0) if NORM == "indegree" else np.ones(mask.shape[1])
         self.rew = reward_mbon
         self.w = np.ones(self.mask.shape)                      # all synapses start at full strength
         self.k_odor = max(1, int(fb5.KC_ACTIVE * olfactory.sum()))
@@ -160,8 +169,8 @@ def init_worker():
 
 def run_one(job):
     seed, name, trials, eval_every, settings = job
-    global OVERLAP, ETA, RHO
-    OVERLAP, ETA, RHO = settings          # each worker process gets the run's settings
+    global OVERLAP, ETA, RHO, NORM
+    OVERLAP, ETA, RHO, NORM = settings          # each worker process gets the run's settings
     D = _DATA
     rng = np.random.default_rng(seed)
     mask = D["M"] if name == "connectome" else fb.degree_preserving_shuffle(D["M"], rng)
@@ -202,15 +211,16 @@ def main():
     parser.add_argument("--overlap", type=float, default=OVERLAP, help="robustness checks only")
     parser.add_argument("--eta", type=float, default=ETA, help="robustness checks only")
     parser.add_argument("--rho", type=float, default=RHO, help="robustness checks only")
+    parser.add_argument("--norm", choices=["indegree", "none"], default=NORM, help="robustness checks only")
     args = parser.parse_args()
     if args.check:
         args.seeds, args.trials = 1, 200
         print("CHECK MODE: 1 seed, 200 trials. Only tests that it runs; ignore the numbers.")
 
     seeds = range(args.seed_start, args.seed_start + args.seeds)
-    print(f"Seeds {seeds.start}-{seeds.stop - 1}, overlap {args.overlap}, eta {args.eta}, rho {args.rho}, "
+    print(f"Seeds {seeds.start}-{seeds.stop - 1}, overlap {args.overlap}, eta {args.eta}, rho {args.rho}, norm {args.norm}, "
           f"{args.trials} trials, {args.workers} workers")
-    settings = (args.overlap, args.eta, args.rho)
+    settings = (args.overlap, args.eta, args.rho, args.norm)
     jobs = [(s, c, args.trials, args.eval_every, settings) for s in seeds for c in CONDITIONS]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers, initializer=init_worker) as ex:
@@ -249,7 +259,8 @@ def main():
         for m in metrics[1:]:
             print(f"  {m:<14} p = {fb.paired_permutation_p(tab['connectome'][m], tab['degree_shuffle'][m], rng):.3f}")
 
-    tag = "" if settings == (0.0, 0.1, 0.01) else f"_ov{args.overlap}_eta{args.eta}_rho{args.rho}"
+    tag = "" if settings[:3] == (0.0, 0.1, 0.01) else f"_ov{args.overlap}_eta{args.eta}_rho{args.rho}"
+    tag += "" if args.norm == "indegree" else "_normnone"
     name = "fly_brain6_check.csv" if args.check else f"fly_brain6_seeds{seeds.start}-{seeds.stop - 1}{tag}.csv"
     out = os.path.join(HERE, name)
     df.to_csv(out, index=False)
