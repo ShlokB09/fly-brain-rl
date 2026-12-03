@@ -12,7 +12,7 @@ WHY THIS CONNECTOME
 
 WHAT THIS STEP DOES (descriptive only, no test):
   1. lists the neuron properties the dataset offers and the KC / MBON type names
-  2. splits KCs and MBONs by hemisphere (soma side)
+  2. splits KCs by soma side, and MBONs by the mushroom body their dendrites are in
   3. per side: KC->MBON synapses per KC (hemibrain: 165), density at several cutoffs
      (hemibrain: 17.8% at >= 3), and synapses per MBON type next to the hemibrain's
   4. saves malecns/<side>/kc_mbon_adjacency.npz in the same format as the hemibrain file
@@ -68,6 +68,18 @@ print(f"\nKC->MBON: {len(conns):,} connected pairs, {conns.weight.sum():,} synap
 hb = np.load(os.path.join(HERE, "kc_mbon_adjacency.npz"), allow_pickle=True)
 hb_t = hb["mbon_types"].astype(str)
 hb_per_type = {t: hb["W"][:, hb_t == t].sum() for t in sorted(set(hb_t))}
+
+# Which mushroom body is each MBON's dendrite in? Some MBONs (MBON03, 04, 05, 06, 25, 34)
+# have their soma on the OPPOSITE side from their dendrites (the hemibrain shows the same:
+# MBON05(y4>y1y2)_L gets all its KC input from the right mushroom body). Assign each MBON
+# to the side whose KCs give it the most synapses.
+kc_side = dict(zip(kcs.bodyId, kcs.side))
+cs = conns.assign(s=conns.bodyId_pre.map(kc_side))
+dom = cs.groupby(["bodyId_post", "s"]).weight.sum().unstack(fill_value=0).idxmax(axis=1)
+mbons["soma_side"] = mbons.side
+mbons["side"] = mbons.bodyId.map(dom).fillna(mbons.soma_side)
+print("MBONs whose dendrites are in the opposite mushroom body from their soma:",
+      sorted(mbons.type[mbons.side != mbons.soma_side].tolist()))
 
 for side in ["L", "R"]:
     k = kcs[kcs.side == side].sort_values(["type", "bodyId"])
