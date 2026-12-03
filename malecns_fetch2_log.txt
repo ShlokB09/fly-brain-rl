@@ -1,0 +1,151 @@
+
+================ LEFT: 2019 KCs, 49 MBONs ================
+PN->KC: uniglomerular share of synapses 99% (hemibrain 99%)
+Glomeruli: 65 (hemibrain 66)   median glomeruli per KC: 5 (hemibrain 5-7)
+KCs with no olfactory input: 145 (hemibrain 168)  {'KCg-d': 91, 'KCab-p': 46, 'KCg-m': 6, 'KCab-c': 1, 'KCab-m': 1}
+DAN->MBON synapses by ROI (* = counted as mushroom body):
+  gL(L)* 7185, b'L(L)* 5140, bL(L)* 3145, aL(L)* 1546, a'L(L)* 1053, b'L(R)* 586, CRE(L) 548, bL(R)* 505, gL(R)* 336, CentralBrain-unspecified 264, PED(L)* 253, SMP(L) 123, CRE(R) 93, SIP(L) 70, LAL(L) 44
+       type  bodyId  PAM  PPL1  share_all  PAM_MB  PPL1_MB  share_MB
+     MBON01  520151 1136     1       1.00    1112        1      1.00
+     MBON02  522444  681     7       0.99     666        3      1.00
+     MBON02  522749  646     3       1.00     635        1      1.00
+     MBON03  521526 2652     7       1.00    2596        6      1.00
+     MBON04  525780 1044   113       0.90     988        1      1.00
+     MBON05   10495 1863    19       0.99    1824       19      0.99
+     MBON06   10079 1914    23       0.99    1907       20      0.99
+     MBON07   15626  476     0       1.00     435        0      1.00
+     MBON07   18603  530     5       0.99     485        4      0.99
+     MBON09   18713  875     4       1.00     874        3      1.00
+     MBON09   19267  906     3       1.00     904        2      1.00
+     MBON10   39608   76     7       0.92      74        0      1.00
+     MBON10   70924   79     1       0.99      76        0      1.00
+     MBON10  524733   65     4       0.94      62        0      1.00
+     MBON10  531829   59     6       0.91      56        0      1.00
+     MBON11   10704  142   990       0.13     131      955      0.12
+     MBON12   13728    3   198       0.01       0      193      0.00
+     MBON12   13768    6   231       0.03       1      220      0.00
+     MBON13   12726    6   339       0.02       0      334      0.00
+     MBON14   11873    0   209       0.00       0      206      0.00
+     MBON14   19366    0   238       0.00       0      237      0.00
+     MBON15   38853    6    50       0.11       5       42      0.11
+     MBON15  520395    4    29       0.12       4       24      0.14
+MBON15-like   31083    1    57       0.02       1       53      0.02
+MBON15-like   38859    0    66       0.00       0       64      0.00
+     MBON16  520186    0   124       0.00       0      113      0.00
+     MBON17   31016    0    66       0.00       0       57      0.00
+MBON17-like  513387    0    29       0.00       0       27      0.00
+     MBON18  512788    0   244       0.00       0      236      0.00
+     MBON19   36094    0    27       0.00       0       23      0.00
+     MBON19   47551    0    36       0.00       0       33      0.00
+     MBON20   11145   26    64       0.29      24       53      0.31
+     MBON21   10826  545    14       0.97     520        3      0.99
+     MBON22   12918   24     1       0.96      17        0      1.00
+     MBON23  512789    1    67       0.01       0       61      0.00
+     MBON24   18406  316     3       0.99     309        0      1.00
+     MBON25  394860    4    55       0.07       4       52      0.07
+MBON25-like   76585    1    29       0.03       1       24      0.04
+MBON25-like  556300    1    26       0.04       1       18      0.05
+     MBON26  524893  851    29       0.97     816        2      1.00
+     MBON27  519128  267    10       0.96     252        1      1.00
+     MBON28   28622    0    72       0.00       0       60      0.00
+     MBON29  519619  221     8       0.97     181        1      0.99
+     MBON30  513174   74   170       0.30      63      152      0.29
+     MBON31   10816   16   370       0.04      14      349      0.04
+     MBON32   11455    5   581       0.01       2      520      0.00
+     MBON33   11785   92   198       0.32      87      138      0.39
+     MBON34   92112    2    10       0.17       0        6      0.00
+     MBON35   10599    4   519       0.01       0      329      0.00
+  >> MBON33: share_all [0.32]  share_MB [0.39]   (hemibrain 0.42; FlyWire MB-only 0.30/0.27 for MBON33, 0.04/0.07 for MBON11)
+  >> MBON11: share_all [0.13]  share_MB [0.12]   (hemibrain 0.75 (_L fragment); FlyWire MB-only 0.30/0.27 for MBON33, 0.04/0.07 for MBON11)
+Non-odor KCs reached by any input: 143 of 145
+Main inputs (hemibrain top: aMe12, PLP095, aMe20/26, LT types, MC62):
+           synapses  kcs_reached
+pre_type                        
+(untyped)      1030          116
+PLP095          671           27
+aMe12           555           35
+LoVP42          435           25
+aMe26           407           28
+MeVP41          382           26
+CL258           381           19
+MeVP36          374           26
+LHPV3c1         330           22
+AVLP043         317           16
+LoVP97          251            7
+aMe20           229           11
+Saved 3 files to malecns/left/
+
+================ RIGHT: 2045 KCs, 48 MBONs ================
+PN->KC: uniglomerular share of synapses 100% (hemibrain 99%)
+Glomeruli: 64 (hemibrain 66)   median glomeruli per KC: 5 (hemibrain 5-7)
+KCs with no olfactory input: 145 (hemibrain 168)  {'KCg-d': 94, 'KCab-p': 49, "KCa'b'-ap1": 1, 'KCab-s': 1}
+DAN->MBON synapses by ROI (* = counted as mushroom body):
+  gL(R)* 6733, b'L(R)* 3045, aL(R)* 1565, b'L(L)* 1522, bL(R)* 1373, CRE(R) 1336, a'L(R)* 1332, CentralBrain-unspecified 759, PED(R)* 292, gL(L)* 183, SMP(R) 174, CRE(L) 78, SIP(L) 65, bL(L)* 62, SIP(R) 51
+       type  bodyId  PAM  PPL1  share_all  PAM_MB  PPL1_MB  share_MB
+     MBON01   10013 1181     4       1.00     872        0      1.00
+     MBON03  519373 2082     4       1.00    1902        0      1.00
+     MBON04  530875  702   166       0.81     565        0      1.00
+     MBON05  519371 1557    31       0.98    1279       29      0.98
+     MBON06   12690 2004    22       0.99    1983       22      0.99
+     MBON07   12859  496     3       0.99     496        3      0.99
+     MBON07  515338  536     1       1.00     534        1      1.00
+     MBON09   21242  805     2       1.00     794        1      1.00
+     MBON09  523060 1032    14       0.99    1016        9      0.99
+     MBON10   49262   20     3       0.87      18        0      1.00
+     MBON10  133427   41     0       1.00      38        0      1.00
+     MBON10  540383   12     4       0.75      12        0      1.00
+     MBON10  558665   43     2       0.96      41        0      1.00
+     MBON10  579919   20     4       0.83      20        2      0.91
+     MBON11   11402  162  1477       0.10     150     1334      0.10
+     MBON12  519368    6   205       0.03       2      197      0.01
+     MBON12  521086    7   218       0.03       5      209      0.02
+     MBON13  514853    1   331       0.00       0      318      0.00
+     MBON14   10267    0   183       0.00       0      183      0.00
+     MBON14   17946    0   234       0.00       0      234      0.00
+     MBON15   11777    1    34       0.03       0       30      0.00
+     MBON15   58401    8    46       0.15       7       36      0.16
+MBON15-like   44619    1    55       0.02       1       54      0.02
+MBON15-like  187741    1    47       0.02       0       43      0.00
+     MBON16  562782    0   179       0.00       0      174      0.00
+     MBON17   41692    1    54       0.02       0       52      0.00
+MBON17-like  513391    0    32       0.00       0       27      0.00
+     MBON18   14221    0   197       0.00       0      192      0.00
+     MBON19   26853    0    19       0.00       0       19      0.00
+     MBON19   33617    0    26       0.00       0       23      0.00
+     MBON20   10804   11    91       0.11      11       64      0.15
+     MBON21  523628  602     7       0.99     441        3      0.99
+     MBON22   11990   24     0       1.00      17        0      1.00
+     MBON23   20835    1    63       0.02       0       59      0.00
+     MBON24   15708  284     5       0.98     270        0      1.00
+     MBON25   87077    1    69       0.01       0       59      0.00
+MBON25-like  110448    0    22       0.00       0       20      0.00
+MBON25-like  160320    0    32       0.00       0       22      0.00
+     MBON26   11176  532    24       0.96     402        0      1.00
+     MBON27  515034  336    15       0.96     168        0      1.00
+     MBON28   26485    0   102       0.00       0       95      0.00
+     MBON29  523987  272     7       0.97     216        0      1.00
+     MBON30  515015   58   156       0.27      44      143      0.24
+     MBON31   11805   18   365       0.05      13      330      0.04
+     MBON32  519131    4   493       0.01       1      396      0.00
+     MBON33  523043   59   158       0.27      45       87      0.34
+     MBON34  208566    1     4       0.20       1        2      0.33
+     MBON35  508595    4   498       0.01       0      283      0.00
+  >> MBON33: share_all [0.27]  share_MB [0.34]   (hemibrain 0.42; FlyWire MB-only 0.30/0.27 for MBON33, 0.04/0.07 for MBON11)
+  >> MBON11: share_all [0.1]  share_MB [0.1]   (hemibrain 0.75 (_L fragment); FlyWire MB-only 0.30/0.27 for MBON33, 0.04/0.07 for MBON11)
+Non-odor KCs reached by any input: 144 of 145
+Main inputs (hemibrain top: aMe12, PLP095, aMe20/26, LT types, MC62):
+           synapses  kcs_reached
+pre_type                        
+aMe12           712           37
+LHPV3c1         648           36
+MeVP41          592           26
+PLP095          577           28
+LoVP97          419           12
+aMe26           383           22
+(untyped)       371           31
+SLP360_d        330           14
+LoVP42          319           21
+AVLP043         294           11
+CL258           275           16
+aMe20           259           13
+Saved 3 files to malecns/right/
