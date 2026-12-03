@@ -1,2 +1,96 @@
-[main 4844dc7] Male CNS step 1: KC->MBON completeness checkpython3.13
- 1 file changed, 13 insertions(+), 1 deletion(-)
+Neuron properties offered: ['assignedOlHex1', 'assignedOlHex2', 'birthtime', 'bodyId', 'celltypePredictedNt', 'celltypePredictedNtConfidence', 'celltypeTotalNtPredictions', 'class', 'consensusNt', 'dimorphism', 'downstream', 'entryNerve', 'exitNerve', 'flywireType', 'fruDsx', 'group', 'hemibrainType', 'inputRois', 'instance', 'itoleeHl', 'locationType', 'mancBodyid', 'mancGroup', 'mancSerial', 'mancType', 'matchingNotes', 'mcnsSerial', 'outputRois', 'post', 'pre', 'predictedNt', 'predictedNtConfidence', 'receptorType', 'roiInfo', 'rootSide', 'serialMotif', 'size', 'somaLocation', 'somaNeuromere', 'somaSide', 'status', 'statusLabel', 'subclass', 'superclass', 'supertype', 'synonyms', 'synweight', 'tosomaLocation', 'totalNtPredictions', 'trumanHl', 'type', 'upstream', 'vfbId']
+
+KCs: 4064   KC types: {'KCg-m': 1342, 'KCab-s': 657, 'KCab-m': 536, 'KCab-c': 488, "KCa'b'-ap2": 291, 'KCg-d': 206, "KCa'b'-m": 205, "KCa'b'-ap1": 199, 'KCab-p': 129, 'KCg-s1': 2, 'KCg-s2': 2, 'KCg-s3': 2, 'KCg-s4': 2, 'KC': 2, 'KCg': 1}
+MBONs: 97 neurons, 37 types: ['MBON01', 'MBON02', 'MBON03', 'MBON04', 'MBON05', 'MBON06', 'MBON07', 'MBON09', 'MBON10', 'MBON11', 'MBON12', 'MBON13', 'MBON14', 'MBON15', 'MBON15-like', 'MBON16', 'MBON17', 'MBON17-like', 'MBON18', 'MBON19', 'MBON20', 'MBON21', 'MBON22', 'MBON23', 'MBON24', 'MBON25', 'MBON25-like', 'MBON26', 'MBON27', 'MBON28', 'MBON29', 'MBON30', 'MBON31', 'MBON32', 'MBON33', 'MBON34', 'MBON35']
+
+Side taken from: somaSide
+KCs per side: {'R': 2045, 'L': 2019}   MBONs per side: {'R': 49, 'L': 48}
+
+KC->MBON: 61,210 connected pairs, 463,640 synapses in total
+MBONs whose dendrites are in the opposite mushroom body from their soma: ['MBON02', 'MBON03', 'MBON03', 'MBON04', 'MBON04', 'MBON05', 'MBON05', 'MBON06', 'MBON06', 'MBON25', 'MBON25', 'MBON25-like', 'MBON25-like', 'MBON25-like', 'MBON25-like', 'MBON34', 'MBON34']
+
+================ side L: 2019 KCs, 49 MBONs ================
+KC->MBON synapses per KC: all 108.7, visual 116.8   (hemibrain 165 / 156; FlyWire ~35 / ~26)
+Density (hemibrain 17.8% at >= 3): >=1: 28.7%  >=3: 21.2%  >=5: 16.1%  >=10: 7.8%
+MBON type      hemibrain  male-cns  ratio  vis%
+MBON01             26871     20437   0.76     8
+MBON02             16964     10523   0.62     7
+MBON03             13733     12844   0.94     0
+MBON04              6649      3732   0.56     1
+MBON05             21280     19140   0.90    12
+MBON06             15564     11675   0.75    14
+MBON07             25650     10510   0.41    10
+MBON09             24913     24518   0.98    12
+MBON10              1155      1677   1.45     0
+MBON11             23042     16408   0.71     8
+MBON12             13464     11270   0.84     2
+MBON13              7180      5334   0.74     0
+MBON14             22745     10569   0.46     2
+MBON15              1474       708   0.48     0
+MBON15-like         2901      1616   0.56     0
+MBON16              4683      1571   0.34     0
+MBON17              2862      1480   0.52     0
+MBON17-like         2198       920   0.42     0
+MBON18             10888      6985   0.64     1
+MBON19              2179      1151   0.53    53
+MBON20              2118      2102   0.99    23
+MBON21              8290      3898   0.47     6
+MBON22             12370      6887   0.56     3
+MBON23              3399      1302   0.38    15
+MBON24              4922      1788   0.36     8
+MBON25               750       552   0.74     1
+MBON25-like            0       282    nan     1
+MBON26              2912      2575   0.88     0
+MBON27              3499      2404   0.69    80
+MBON28              1986      1037   0.52     0
+MBON29              6192      1951   0.32     2
+MBON30              8415      6284   0.75     2
+MBON31              4767      5367   1.13     0
+MBON32              7001      7093   1.01    23
+MBON33              1482       862   0.58    52
+MBON34               242        35   0.14     0
+MBON35              2827      2041   0.72    36
+Saved /Users/shlokbharati/Documents/Fly Trials/malecns/left/kc_mbon_adjacency.npz
+
+================ side R: 2045 KCs, 48 MBONs ================
+KC->MBON synapses per KC: all 103.1, visual 119.5   (hemibrain 165 / 156; FlyWire ~35 / ~26)
+Density (hemibrain 17.8% at >= 3): >=1: 26.9%  >=3: 20.0%  >=5: 15.6%  >=10: 8.1%
+MBON type      hemibrain  male-cns  ratio  vis%
+MBON01             26871     20422   0.76    10
+MBON02             16964         0   0.00     0
+MBON03             13733      8795   0.64     0
+MBON04              6649      3000   0.45     1
+MBON05             21280     16676   0.78    14
+MBON06             15564     13785   0.89    12
+MBON07             25650     12330   0.48    10
+MBON09             24913     19668   0.79    15
+MBON10              1155      1018   0.88     0
+MBON11             23042     24182   1.05    10
+MBON12             13464     11333   0.84     2
+MBON13              7180      4860   0.68     0
+MBON14             22745     11648   0.51     1
+MBON15              1474       598   0.41     0
+MBON15-like         2901      1619   0.56     0
+MBON16              4683      2039   0.44     0
+MBON17              2862      1540   0.54     0
+MBON17-like         2198       969   0.44     0
+MBON18             10888      6940   0.64     0
+MBON19              2179       834   0.38    37
+MBON20              2118      2502   1.18    22
+MBON21              8290      4382   0.53     6
+MBON22             12370      9095   0.74     5
+MBON23              3399      1632   0.48    13
+MBON24              4922      1591   0.32     2
+MBON25               750       510   0.68     3
+MBON25-like            0       634    nan     0
+MBON26              2912      1982   0.68     7
+MBON27              3499      3205   0.92    88
+MBON28              1986      1242   0.63     0
+MBON29              6192      1833   0.30     2
+MBON30              8415      5424   0.64     2
+MBON31              4767      5126   1.08     0
+MBON32              7001      6071   0.87    19
+MBON33              1482       734   0.50    57
+MBON34               242        44   0.18     2
+MBON35              2827      2614   0.92    33
+Saved /Users/shlokbharati/Documents/Fly Trials/malecns/right/kc_mbon_adjacency.npz
