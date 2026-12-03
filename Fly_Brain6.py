@@ -137,6 +137,21 @@ Graded-label test (stated 2026-12-03, before any run with --labels graded):
     direction is established.
   Exploratory: auc_nonodor_good, auc_nonodor, auc_odor.
 
+FlyWire-corrected PAM shares (stated 2026-12-03, before any run with --pam_override):
+  The FlyWire v783 connectome gives MBON11 (gamma1pedc) a PAM share of 0.04 (left)
+  and 0.08 (right), not the hemibrain's 0.75 (likely a truncation artifact of the
+  hemibrain's left side), and MBON33 a share of 0.43/0.42 by the hemibrain method
+  but 0.30/0.27 counting only synapses inside the mushroom body
+  (flywire_vs_hemibrain.txt). Graded labels, 4.18 settings, clean inputs:
+  A: python3.13 Fly_Brain6.py --seed_start 2900 --seeds 200 --inputs clean --eta 0.003 --rho 0.1 --labels graded --pam_override MBON11=0.06
+  B: python3.13 Fly_Brain6.py --seed_start 3100 --seeds 200 --inputs clean --eta 0.003 --rho 0.1 --labels graded --pam_override MBON11=0.06 MBON33=0.285
+  (0.06 and 0.285 = means of FlyWire left and right.)
+  For each: connectome vs shuffle on auc_nonodor_bad, two-sided paired, p < 0.025
+  (0.05 split over two). Direction decides, as in 4.20.
+  Same direction as 4.20 (connectome lower) in both: the appetitive tilt survives
+  the corrections. Connectome higher in either: the direction is not settled by
+  hemibrain labels and must wait for the full FlyWire replication.
+
 Run:  python3.13 Fly_Brain6.py --check     (smoke test)
       python3.13 Fly_Brain6.py             (seeds 190-289)
 Needs Fly_Brain4.py, Fly_Brain5.py, kc_mbon_adjacency.npz, pn_kc_adjacency.npz,
@@ -237,9 +252,17 @@ def scores(agent, task, active, naive):
 
 
 # ---------------------------------------------------------------- one run
-def init_worker(clean_labels=False, mbon33="punish", graded=False):
+def init_worker(clean_labels=False, mbon33="punish", graded=False, pam_override=()):
     D = fb5.load_data(clean_labels=clean_labels)
     D["graded"] = graded
+    if pam_override:                                            # e.g. ("MBON11=0.06",): replace a PAM share
+        D["pam_share"] = D["pam_share"].astype(float).copy()
+        for item in pam_override:
+            name, val = item.split("=")
+            hit = np.array([str(n).startswith(name + "(") for n in D["mbon_names"]])
+            assert hit.sum() >= 1, item
+            D["pam_share"][hit] = float(val)
+        D["reward_mbon"] = D["pam_share"] >= 0.5
     if mbon33 != "punish":
         i = [k for k, n in enumerate(D["mbon_names"]) if str(n).startswith("MBON33")]
         assert len(i) == 1, i
@@ -304,6 +327,8 @@ def main():
                         help="MBON33 label check: punish (default, as labeled), reward, or drop")
     parser.add_argument("--labels", choices=["binary", "graded"], default="binary",
                         help="graded = each MBON gets reward/punishment dopamine and output weight by its PAM share")
+    parser.add_argument("--pam_override", nargs="+", default=[],
+                        help="replace PAM shares, e.g. MBON11=0.06 MBON33=0.285 (REPORT 4.21)")
     parser.add_argument("--inputs", choices=["original", "clean"], default="original",
                         help="clean = label fixes from LITREVIEW.md (no OA in visual, no VP/WEDPN in odor)")
     args = parser.parse_args()
@@ -313,12 +338,13 @@ def main():
 
     seeds = range(args.seed_start, args.seed_start + args.seeds)
     print(f"Seeds {seeds.start}-{seeds.stop - 1}, overlap {args.overlap}, eta {args.eta}, rho {args.rho}, norm {args.norm}, "
-          f"inputs {args.inputs}, MBON33 {args.mbon33}, labels {args.labels}, {args.trials} trials, {args.workers} workers")
+          f"inputs {args.inputs}, MBON33 {args.mbon33}, labels {args.labels}, PAM override {args.pam_override or 'none'}, {args.trials} trials, {args.workers} workers")
     settings = (args.overlap, args.eta, args.rho, args.norm)
     jobs = [(s, c, args.trials, args.eval_every, settings) for s in seeds for c in CONDITIONS]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers, initializer=init_worker,
-                             initargs=(args.inputs == "clean", args.mbon33, args.labels == "graded")) as ex:
+                             initargs=(args.inputs == "clean", args.mbon33, args.labels == "graded",
+                                       tuple(args.pam_override))) as ex:
         futures = [ex.submit(run_one, j) for j in jobs]
         for i, f in enumerate(as_completed(futures), 1):
             rows.append(f.result())
@@ -362,6 +388,7 @@ def main():
     tag += "" if args.inputs == "original" else "_clean"
     tag += "" if args.mbon33 == "punish" else f"_mbon33{args.mbon33}"
     tag += "" if args.labels == "binary" else "_graded"
+    tag += "" if not args.pam_override else "_pam" + "_".join(x.replace("=", "") for x in args.pam_override)
     name = "fly_brain6_check.csv" if args.check else f"fly_brain6_seeds{seeds.start}-{seeds.stop - 1}{tag}.csv"
     out = os.path.join(HERE, name)
     df.to_csv(out, index=False)

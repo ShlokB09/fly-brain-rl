@@ -1,12 +1,19 @@
-# Connectome-Constrained RL Agents (Fly Brain)
+# Connectome-Constrained Learning in the Fly Mushroom Body
 
-**Research question:** Does connectome structure change how a reinforcement-learning agent learns, and how does that depend on task complexity?
+**Question:** Does the real wiring of the fruit fly mushroom body (FlyEM hemibrain v1.2.1) change how a learning circuit learns, compared with matched controls that differ only in the wiring?
 
-This project builds small neural networks whose connections are masked by the fruit fly mushroom body connectome (FlyEM hemibrain v1.2.1) and compares them with matched controls that differ only in the mask.
+**Status:** proof of concept, one connectome (hemibrain). Every test was stated in the code before it was run, on fresh random seeds, and every result is reported, including nulls and reversals. The full write-up is [`REPORT.md`](REPORT.md) (Sections 4.1–4.20).
 
-**Status:** proof of concept. Current model (`Fly_Brain4.py`): odor patterns over 66 real glomeruli -> real PN->KC wiring -> sparse Kenyon cell activity (top 5%) -> KC->MBON weights masked by the hemibrain -> arm values. Controls: degree-preserving shuffle of the KC->MBON wiring, and a dense (all-to-all) version. Five metrics fixed before running (acquisition score and speed, generalization to unseen odors, reversal score and speed), 20 seeds, paired permutation tests.
+## Main findings (in this model)
 
-Result so far (`Fly_Brain3.py`, random PN->KC, 20 seeds): the real KC->MBON wiring did no better than the degree-preserving shuffle on any metric. Sparse wiring learned slightly faster than dense (p = 0.045 to 0.051), which does not survive correction for 10 tests.
+1. **Gradient-trained networks (`Fly_Brain3`–`5`):** sparse KC→MBON wiring learned faster than dense wiring, but most of that came from dense output neurons being about 4 times more active, not from the wiring itself. The real wiring was no better than a degree-matched shuffle.
+2. **Fly-like dopamine learning rule (`Fly_Brain6`):** Kenyon cell (KC)→output neuron (MBON) synapses weaken only when the KC is active and that compartment's dopamine fires, and behavior is a fixed readout. With this rule the real wiring differs from a degree-matched shuffle, but only for the ~168 **visual** Kenyon cells, which the hemibrain routes onto a few MBONs:
+   - Visual learning becomes **lopsided by valence**: the real wiring helps one kind of learning (avoiding punished cues, or approaching rewarded ones) and hurts the other. Odor learning is unaffected.
+   - **Which way it tips depends on the dopamine label of one output neuron, MBON33** (γ2γ3; 42% reward-type dopamine input). Labeled "punishment", the real wiring favors avoidance learning. Labeled "reward", removed, or given its hemibrain mix of dopamine inputs, it favors approach learning (Sections 4.19–4.20). First FlyWire numbers suggest the hemibrain mix is off for two MBONs (MBON11, MBON33), so **the direction is not yet settled**; a rerun with FlyWire values is set up.
+   - With each wiring given its own best learning rates, the overall advantage of the real wiring shrinks to almost nothing (Section 4.18). What survives is the lopsidedness, not "better learning".
+3. **Testable prediction:** silencing MBON33 in flies should change the balance between aversive and appetitive *visual* (color) learning, with no effect on odor learning. Genetic lines for MBON33 exist (Rubin & Aso 2024).
+
+**Not shown:** anything about real flies (no behavioral data compared), or that the result holds in other connectomes. A replication on the FlyWire whole-brain connectome is in progress.
 
 ## Setup
 
@@ -15,23 +22,26 @@ Requires Python 3.10+ (neuprint-python does not run on 3.9).
 ```bash
 pip install -r requirements.txt
 export NEUPRINT_APPLICATION_CREDENTIALS="<your neuPrint token>"
-python fetch_kc_mbon.py   # saves kc_mbon_adjacency.npz
-python fetch_pn_kc.py     # saves pn_kc_adjacency.npz
-python Fly_Brain4.py --seeds 20
+python fetch_kc_mbon.py    # -> kc_mbon_adjacency.npz
+python fetch_pn_kc.py      # -> pn_kc_adjacency.npz
+python fetch_dan_mbon.py   # -> dan_mbon.npz, kc_other_input.csv
+python Fly_Brain6.py --check
 ```
 
-Get a token from your account page at https://neuprint.janelia.org. Never commit it to this repo. The `.npz` data files are not committed; the fetch scripts recreate them.
+Get a token from your account page at https://neuprint.janelia.org. Never commit it. The `.npz` data files are not committed; the fetch scripts recreate them. Appendix A of `REPORT.md` lists the exact command and seeds for every result.
 
 ## Files
 
-- `fetch_kc_mbon.py`: Kenyon cell -> MBON connectivity, density and compartment structure.
-- `fetch_pn_kc.py`: projection neuron -> Kenyon cell connectivity grouped by glomerulus.
-- `Fly_Brain4.py`: current model, real PN->KC input.
-- `Fly_Brain3.py`: same model with random PN->KC input.
-- `Fly_Brain2.py`: earlier MBON->MBON model on a contextual bandit (connectome, shuffled and dense masks all learned the same).
-- `Fly_Brain1.py`: first proof of concept (confounded architecture, kept for the record).
-- `figures/`: plots from runs.
+- `fetch_kc_mbon.py`, `fetch_pn_kc.py`, `fetch_dan_mbon.py`: pull KC→MBON, PN→KC and dopamine-neuron→MBON wiring, and the inputs to the non-odor (visual) KCs, from neuPrint.
+- `Fly_Brain6.py`: current model (dopamine three-factor rule, classical conditioning). Options: `--inputs clean` (corrected input labels), `--labels graded` (measured dopamine shares), `--mbon33` (label check), `--eta/--rho` (learning rates).
+- `tune6.py`: tunes learning rates separately for each wiring, then tests.
+- `mechanism6.py`: why the real wiring differs (per-cue analysis).
+- `Fly_Brain5.py`: gradient-trained model with reward/punishment compartments and the visual channel; also holds the shared data loader.
+- `Fly_Brain3.py`, `Fly_Brain4.py`, `lr_check.py`, `dense_control.py`, `overlap_sweep.py`, `scale_check.py`: earlier gradient-trained models and controls (Sections 4.3–4.10).
+- `Fly_Brain1.py`, `Fly_Brain2.py`: first proofs of concept, kept for the record.
+- `REPORT.md`: full report. `LITREVIEW.md`: literature check of the model against fly biology.
+- `*.csv`: per-seed results of every run; `figures/`: plots.
 
 ## AI use
 
-Code implementation assisted by Claude (Anthropic). Research question, experimental design, and analysis by Shlok Bharati.
+AI use: code implementation assisted by Claude (Anthropic). Research question, experimental design, and analysis by Shlok Bharati.
