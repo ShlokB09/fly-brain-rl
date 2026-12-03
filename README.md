@@ -2,14 +2,14 @@
 
 **Question:** Does the real wiring of the fruit fly mushroom body (FlyEM hemibrain v1.2.1) change how a learning circuit learns, compared with matched controls that differ only in the wiring?
 
-**Status:** proof of concept, one connectome (hemibrain). Every test was stated in the code before it was run, on fresh random seeds, and every result is reported, including nulls and reversals. The full write-up is [`REPORT.md`](REPORT.md) (Sections 4.1–4.20).
+**Status:** proof of concept, one connectome (hemibrain). Every test was stated in the code before it was run, on fresh random seeds, and every result is reported, including nulls and reversals. The full write-up is [`REPORT.md`](REPORT.md) (Sections 4.1–4.21).
 
 ## Main findings (in this model)
 
 1. **Gradient-trained networks (`Fly_Brain3`–`5`):** sparse KC→MBON wiring learned faster than dense wiring, but most of that came from dense output neurons being about 4 times more active, not from the wiring itself. The real wiring was no better than a degree-matched shuffle.
 2. **Fly-like dopamine learning rule (`Fly_Brain6`):** Kenyon cell (KC)→output neuron (MBON) synapses weaken only when the KC is active and that compartment's dopamine fires, and behavior is a fixed readout. With this rule the real wiring differs from a degree-matched shuffle, but only for the ~168 **visual** Kenyon cells, which the hemibrain routes onto a few MBONs:
    - Visual learning becomes **lopsided by valence**: the real wiring helps one kind of learning (avoiding punished cues, or approaching rewarded ones) and hurts the other. Odor learning is unaffected.
-   - **Which way it tips depends on the dopamine label of one output neuron, MBON33** (γ2γ3; 42% reward-type dopamine input). Labeled "punishment", the real wiring favors avoidance learning. Labeled "reward", removed, or given its hemibrain mix of dopamine inputs, it favors approach learning (Sections 4.19–4.20). First FlyWire numbers suggest the hemibrain mix is off for two MBONs (MBON11, MBON33), so **the direction is not yet settled**; a rerun with FlyWire values is set up.
+   - **Which way it tips depends on the dopamine label of one output neuron, MBON33** (γ2γ3; 42% reward-type dopamine input). Labeled "punishment", the real wiring favors avoidance learning. Labeled "reward", removed, or given its hemibrain mix of dopamine inputs, it favors approach learning (Sections 4.19–4.20). With two shares corrected from the FlyWire connectome (MBON11, MBON33), the tilt toward approach learning kept its direction but shrank to about 2 points (Section 4.21). So with every data-based labeling tried, the real wiring tilts visual learning toward reward, by a small amount.
    - With each wiring given its own best learning rates, the overall advantage of the real wiring shrinks to almost nothing (Section 4.18). What survives is the lopsidedness, not "better learning".
 3. **Testable prediction:** silencing MBON33 in flies should change the balance between aversive and appetitive *visual* (color) learning, with no effect on odor learning. Genetic lines for MBON33 exist (Rubin & Aso 2024).
 
