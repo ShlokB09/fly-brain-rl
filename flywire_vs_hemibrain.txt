@@ -1,16 +1,16 @@
 Mean KC->MBON synapses per KC (all KCs / visual KCs):
   hemibrain  164.8 /  155.5
-  FlyWire L   34.6 /   29.3
-  FlyWire R   34.3 /   22.8
+  FlyWire L   48.6 /   42.6
+  FlyWire R   44.8 /   29.7
 
 KC->MBON synapses per MBON type; vis% = share from visual KCs
 type                HB  vis%    FW-L  vis%    FW-R  vis%  FW/HB
-MBON01           26871     9       2     0      15     0   0.00
+MBON01           26871     9    6163     7    2842     6   0.17
 MBON02           16964     6    2175     5    3820     5   0.18
-MBON03           13733     0     303     0     116     0   0.02
-MBON04            6649     0       0     0       2     0   0.00
-MBON05           21280    13       0     0       0     0   0.00
-MBON06           15564    12       0     0       0     0   0.00
+MBON03           13733     0    7641     0    7447     0   0.55
+MBON04            6649     0    2721     1    3509     1   0.47
+MBON05           21280    13    9926    10   10474     9   0.48
+MBON06           15564    12    9478    14    2738    11   0.39
 MBON07           25650     8   11474     8   11288     8   0.44
 MBON09           24913     8   12284    11    9687     8   0.44
 MBON10            1155     0     484     0     996     1   0.64
@@ -31,7 +31,7 @@ MBON22           12370     4    6562     2    6363     2   0.52
 MBON23            3399    12    1568    12    1545    10   0.46
 MBON24            4922     5    2402     6    1122     5   0.36
 MBON25             750     2       0     0       0     0   0.00
-MBON25,MBON34        0     0      17     0       7     0    nan
+MBON25,MBON34        0     0     466     1     224     1    nan
 MBON26            2912     0    1277     0    1999     2   0.56
 MBON27            3499    82    1263    66    1370    62   0.38
 MBON28            1986     0     907     0    1118     0   0.51

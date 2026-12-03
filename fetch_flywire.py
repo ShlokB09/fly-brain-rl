@@ -29,8 +29,9 @@ HOW HEMIBRAIN TYPES MAP TO FLYWIRE
           WEDPN types are never in here (--inputs clean removed them anyway). VP
           glomeruli are kept in the file; --inputs clean drops them as before.
   DANs  : cell_type PAM* / PPL1*.
-  KC, MBON and DAN neurons are taken from ONE side; their partners (PNs, visual
-  inputs) from either side, as in the real brain.
+  KCs are taken from ONE side, and MBONs by the side of the mushroom body their
+  dendrites are in (most KC input), not their soma side. DANs and the inputs
+  (PNs, visual) come from either side, as in the real brain.
 
 OUTPUT (same file names and formats as the hemibrain files, so Fly_Brain5.load_data
 can read them unchanged from another folder):
@@ -107,6 +108,20 @@ def matrix(pre_ids, post_ids, c):
     return W
 
 
+# Which mushroom body is each MBON's dendrite in? Some MBONs (MBON03, 04, 05, 06, 25, 34)
+# have their cell body on the OPPOSITE side from their dendrites, so soma side is the wrong
+# grouping (the hemibrain shows the same thing: e.g. MBON05(y4>y1y2)_L gets all its KC input
+# from the right mushroom body). Assign each MBON to the side whose KCs give it the most synapses.
+kc_side = dict(zip(ann.root_id[is_kc], ann.side[is_kc]))
+mb_all = ann[is_mbon]
+kcm = conns[conns.pre.isin(kc_side) & conns.post.isin(set(mb_all.root_id))].copy()
+kcm["s"] = kcm.pre.map(kc_side)
+dom = kcm.groupby(["post", "s"]).weight.sum().unstack(fill_value=0).idxmax(axis=1)
+mb_side = mb_all.root_id.map(dom).fillna(mb_all.side)
+moved = mb_all[mb_side.values != mb_all.side.values]
+print("MBONs whose dendrites are in the opposite mushroom body from their soma:",
+      sorted(moved.cell_type.tolist()))
+
 for side in ["left", "right"]:
     out = os.path.join(HERE, "flywire", side)
     os.makedirs(out, exist_ok=True)
@@ -115,7 +130,7 @@ for side in ["left", "right"]:
     kcs = ann[is_kc & (ann.side == side)].copy()
     kcs["type"] = np.where(kcs.hemibrain_type != "", kcs.hemibrain_type, kcs.cell_type)
     kcs = kcs.sort_values(["type", "root_id"])
-    mbons = ann[is_mbon & (ann.side == side)].sort_values(["cell_type", "root_id"])
+    mbons = mb_all[(mb_side == side).values].sort_values(["cell_type", "root_id"])
     kc_ids, kc_types = kcs.root_id.values, kcs.type.values
     mbon_ids, mbon_types = mbons.root_id.values, mbons.cell_type.values
     mbon_inst = np.array([f"{t}_{side[0].upper()}" for t in mbon_types])

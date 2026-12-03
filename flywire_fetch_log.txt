@@ -1,24 +1,25 @@
 Connections onto KCs/MBONs (all neuropils summed): 484,041 pairs, 1,324,651 synapses
+MBONs whose dendrites are in the opposite mushroom body from their soma: ['MBON01', 'MBON01', 'MBON03', 'MBON03', 'MBON04', 'MBON04', 'MBON05', 'MBON05', 'MBON06', 'MBON06', 'MBON25,MBON34', 'MBON25,MBON34', 'MBON25,MBON34', 'MBON25,MBON34', 'MBON25,MBON34', 'MBON25,MBON34']
 
 ================ LEFT hemisphere ================
 Kenyon cells: 2580   MBONs: 48 neurons, 35 types
   KC subtypes: {'KCg-m': 1069, 'KCab-m': 343, 'KCab-s': 311, 'KCab-c': 190, "KCa'b'-m": 164, "KCa'b'-ap1": 148, 'KCg-d': 147, "KCa'b'-ap2": 138, 'KCab-p': 67, 'KCg-s1': 1, 'KCg-s2': 1, 'KCg-s3': 1}
 
 KC->MBON density (hemibrain: 17.8% at >= 3 synapses):
-  >=  1 synapses: 19.9%
-  >=  3 synapses: 10.9%
-  >=  5 synapses: 5.9%
-  >= 10 synapses: 0.8%
-  KC inputs per MBON (>=3): median 126, min 0, max 1423
-  MBON targets per KC (>=3): median 5; KCs with none: 1
+  >=  1 synapses: 24.1%
+  >=  3 synapses: 14.1%
+  >=  5 synapses: 8.5%
+  >= 10 synapses: 1.9%
+  KC inputs per MBON (>=3): median 178, min 0, max 1423
+  MBON targets per KC (>=3): median 7; KCs with none: 1
 Share of pairs connected, by MBON type and KC class:
                a'b'    ab  gamma
-MBON01         0.00  0.00   0.00
+MBON01         0.32  0.00   0.73
 MBON02         0.02  0.38   0.00
-MBON03         0.08  0.00   0.00
-MBON04         0.00  0.00   0.00
-MBON05         0.00  0.00   0.00
-MBON06         0.00  0.00   0.00
+MBON03         0.99  0.00   0.00
+MBON04         0.69  0.00   0.06
+MBON05         0.01  0.00   0.96
+MBON06         0.00  0.98   0.00
 MBON07         0.00  0.90   0.00
 MBON09         0.01  0.00   0.84
 MBON10         0.01  0.00   0.00
@@ -56,12 +57,12 @@ DANs on this side: 162  (PAM 154, PPL1 8)
 Dopamine input per MBON NEURON (share = PAM / (PAM + PPL1); >= 0.5 -> labeled reward).
   share_all: DAN synapses anywhere (as hemibrain).  share_MB: inside the mushroom body only.
          type            root_id  PAM  PPL1  share_all  PAM_MB  PPL1_MB  share_MB
-       MBON01 720575940643309197  138     0       1.00     109        0      1.00
+       MBON01 720575940624117245  259     0       1.00     224        0      1.00
        MBON02 720575940624185095  155     0       1.00     131        0      1.00
-       MBON03 720575940624694503  967     2       1.00     837        0      1.00
-       MBON04 720575940620464321  595    53       0.92     377        0      1.00
-       MBON05 720575940621164720  717    12       0.98     430       12      0.97
-       MBON06 720575940638163428  251    16       0.94     247       11      0.96
+       MBON03 720575940624590316  851     0       1.00     771        0      1.00
+       MBON04 720575940628734376  394    73       0.84     257        0      1.00
+       MBON05 720575940630496374  753     3       1.00     387        2      0.99
+       MBON06 720575940638028607 1078     3       1.00    1058        2      1.00
        MBON07 720575940617302365  378     3       0.99     330        2      0.99
        MBON07 720575940652390134  356     1       1.00     318        1      1.00
        MBON09 720575940629422086  197     0       1.00     163        0      1.00
@@ -92,9 +93,9 @@ Dopamine input per MBON NEURON (share = PAM / (PAM + PPL1); >= 0.5 -> labeled re
        MBON22 720575940616463477    9     0       1.00       3        0      1.00
        MBON23 720575940617567206    1    19       0.05       0       17      0.00
        MBON24 720575940631177803  208     1       1.00     173        0      1.00
-MBON25,MBON34 720575940616398303    0     1       0.00       0        1      0.00
-MBON25,MBON34 720575940623750325    1     8       0.11       1        8      0.11
-MBON25,MBON34 720575940624659943    2    10       0.17       0        9      0.00
+MBON25,MBON34 720575940619810389    0     8       0.00       0        8      0.00
+MBON25,MBON34 720575940624489964    0    16       0.00       0       16      0.00
+MBON25,MBON34 720575940627144069    1     8       0.11       1        8      0.11
        MBON26 720575940629981440  263     4       0.99     135        0      1.00
        MBON27 720575940622979277  110     2       0.98      29        0      1.00
        MBON28 720575940614595218    0    24       0.00       0       18      0.00
@@ -132,20 +133,20 @@ Kenyon cells: 2597   MBONs: 48 neurons, 35 types
   KC subtypes: {'KCg-m': 1120, 'KCab-s': 310, 'KCab-m': 276, 'KCab-c': 213, "KCa'b'-m": 174, "KCa'b'-ap2": 160, 'KCg-d': 148, "KCa'b'-ap1": 133, 'KCab-p': 61, 'KCg-s1': 1, 'KCg-s2': 1}
 
 KC->MBON density (hemibrain: 17.8% at >= 3 synapses):
-  >=  1 synapses: 18.9%
-  >=  3 synapses: 10.5%
-  >=  5 synapses: 6.0%
-  >= 10 synapses: 1.0%
-  KC inputs per MBON (>=3): median 133, min 0, max 1636
-  MBON targets per KC (>=3): median 5; KCs with none: 9
+  >=  1 synapses: 22.7%
+  >=  3 synapses: 13.0%
+  >=  5 synapses: 7.7%
+  >= 10 synapses: 1.7%
+  KC inputs per MBON (>=3): median 202, min 0, max 1636
+  MBON targets per KC (>=3): median 6; KCs with none: 2
 Share of pairs connected, by MBON type and KC class:
                a'b'    ab  gamma
-MBON01         0.00  0.00   0.00
+MBON01         0.15  0.00   0.31
 MBON02         0.07  0.70   0.00
-MBON03         0.01  0.00   0.00
-MBON04         0.00  0.00   0.00
-MBON05         0.00  0.00   0.00
-MBON06         0.00  0.00   0.00
+MBON03         0.99  0.00   0.00
+MBON04         0.80  0.00   0.10
+MBON05         0.04  0.00   0.94
+MBON06         0.00  0.53   0.00
 MBON07         0.01  0.94   0.00
 MBON09         0.00  0.00   0.68
 MBON10         0.03  0.00   0.00
@@ -183,12 +184,12 @@ DANs on this side: 161  (PAM 153, PPL1 8)
 Dopamine input per MBON NEURON (share = PAM / (PAM + PPL1); >= 0.5 -> labeled reward).
   share_all: DAN synapses anywhere (as hemibrain).  share_MB: inside the mushroom body only.
          type            root_id  PAM  PPL1  share_all  PAM_MB  PPL1_MB  share_MB
-       MBON01 720575940624117245  259     0       1.00     224        0      1.00
+       MBON01 720575940643309197  138     0       1.00     109        0      1.00
        MBON02 720575940617552340  276     0       1.00     233        0      1.00
-       MBON03 720575940624590316  851     0       1.00     771        0      1.00
-       MBON04 720575940628734376  394    73       0.84     257        0      1.00
-       MBON05 720575940630496374  753     3       1.00     387        2      0.99
-       MBON06 720575940638028607 1078     3       1.00    1058        2      1.00
+       MBON03 720575940624694503  967     2       1.00     837        0      1.00
+       MBON04 720575940620464321  595    53       0.92     377        0      1.00
+       MBON05 720575940621164720  717    12       0.98     430       12      0.97
+       MBON06 720575940638163428  251    16       0.94     247       11      0.96
        MBON07 720575940623381956  433     1       1.00     400        1      1.00
        MBON07 720575940628783363  389     0       1.00     358        0      1.00
        MBON09 720575940610964946  235     2       0.99     178        2      0.99
@@ -219,9 +220,9 @@ Dopamine input per MBON NEURON (share = PAM / (PAM + PPL1); >= 0.5 -> labeled re
        MBON22 720575940635063135   12     0       1.00       1        0      1.00
        MBON23 720575940606953858    0    36       0.00       0       27      0.00
        MBON24 720575940623464316   80     0       1.00      69        0      1.00
-MBON25,MBON34 720575940619810389    0     8       0.00       0        8      0.00
-MBON25,MBON34 720575940624489964    0    16       0.00       0       16      0.00
-MBON25,MBON34 720575940627144069    1     8       0.11       1        8      0.11
+MBON25,MBON34 720575940616398303    0     1       0.00       0        1      0.00
+MBON25,MBON34 720575940623750325    1     8       0.11       1        8      0.11
+MBON25,MBON34 720575940624659943    2    10       0.17       0        9      0.00
        MBON26 720575940607155890  472    23       0.95     212        1      1.00
        MBON27 720575940618249797  121     1       0.99      32        0      1.00
        MBON28 720575940614892182    0    56       0.00       0       42      0.00
