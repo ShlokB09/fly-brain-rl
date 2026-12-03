@@ -1,0 +1,51 @@
+Mean KC->MBON synapses per KC (all KCs / visual KCs):
+  hemibrain  164.8 /  155.5
+  FlyWire L   34.6 /   29.3
+  FlyWire R   34.3 /   22.8
+
+KC->MBON synapses per MBON type; vis% = share from visual KCs
+type                HB  vis%    FW-L  vis%    FW-R  vis%  FW/HB
+MBON01           26871     9       2     0      15     0   0.00
+MBON02           16964     6    2175     5    3820     5   0.18
+MBON03           13733     0     303     0     116     0   0.02
+MBON04            6649     0       0     0       2     0   0.00
+MBON05           21280    13       0     0       0     0   0.00
+MBON06           15564    12       0     0       0     0   0.00
+MBON07           25650     8   11474     8   11288     8   0.44
+MBON09           24913     8   12284    11    9687     8   0.44
+MBON10            1155     0     484     0     996     1   0.64
+MBON11           23042     8    8323     7    9800     6   0.39
+MBON12           13464     5    6732     1    5704     1   0.46
+MBON13            7180     0    3310     0    2926     0   0.43
+MBON14           22745     3    9459     2   10953     3   0.45
+MBON15            1474     0     227     0     198     0   0.14
+MBON15-like       2901     0     754     0     467     0   0.21
+MBON16            4683     0    1229     0    1463     0   0.29
+MBON17            2862     0     819     0    1199     0   0.35
+MBON17-like       2198     0     552     0     726     0   0.29
+MBON18           10888     1    4514     0    5390     0   0.45
+MBON19            2179    49     370    57     489    49   0.20
+MBON20            2118    12    1144    19     725    14   0.44
+MBON21            8290     6    1521     3    1616     4   0.19
+MBON22           12370     4    6562     2    6363     2   0.52
+MBON23            3399    12    1568    12    1545    10   0.46
+MBON24            4922     5    2402     6    1122     5   0.36
+MBON25             750     2       0     0       0     0   0.00
+MBON25,MBON34        0     0      17     0       7     0    nan
+MBON26            2912     0    1277     0    1999     2   0.56
+MBON27            3499    82    1263    66    1370    62   0.38
+MBON28            1986     0     907     0    1118     0   0.51
+MBON29            6192     1    1125     1     554     2   0.14
+MBON30            8415     3    3139     2    2457     1   0.33
+MBON31            4767     0     601     0    2669     0   0.34
+MBON32            7001    23    2980    20    1758    10   0.34
+MBON33            1482    56     410    38     178    43   0.20
+MBON34             242     1       0     0       0     0   0.00
+MBON35            2827    37    1389    26     486    21   0.33
+
+PAM share (share_all = anywhere on MBON, hemibrain method; share_MB = inside mushroom body)
+  left  MBON33: share_all [0.43]  share_MB [0.3]
+  left  MBON11: share_all [0.04]  share_MB [0.04]
+  right MBON33: share_all [0.42]  share_MB [0.27]
+  right MBON11: share_all [0.08]  share_MB [0.07]
+  hemibrain: MBON33 0.42, MBON11 0.75
