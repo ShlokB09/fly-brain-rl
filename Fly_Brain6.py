@@ -91,6 +91,17 @@ Label-fix check (stated 2026-12-03, before any run with --inputs clean):
   Primary fails: the result depended on mislabeled inputs; REPORT 4.12-4.14 must
   be qualified. The CSV and this outcome are committed either way.
 
+Appetitive-cost test (stated 2026-12-03, before any run on these seeds):
+  In all five runs that recorded it, the connectome scored LOWER than the shuffle
+  on rewarded non-odor cues (p = 0.42, 0.12, 0.43, 0.031, 0.005). This was noticed
+  after the fact, so it is tested here on fresh seeds. 400 seeds, because the
+  earlier gaps (0.01 to 0.06) are small next to seed-to-seed variation.
+  python3.13 Fly_Brain6.py --seed_start 1000 --seeds 400 --inputs clean
+  PRIMARY: connectome vs shuffle, auc_nonodor_good, two-sided paired, p < 0.05,
+  AND connectome lower. Pass: the real wiring trades a small appetitive cost for
+  its aversive gain. Fail: no appetitive cost is established ("aversive gain,
+  appetitive unclear"). The CSV and this outcome are committed either way.
+
 Run:  python3.13 Fly_Brain6.py --check     (smoke test)
       python3.13 Fly_Brain6.py             (seeds 190-289)
 Needs Fly_Brain4.py, Fly_Brain5.py, kc_mbon_adjacency.npz, pn_kc_adjacency.npz,
