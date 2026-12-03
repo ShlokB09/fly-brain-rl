@@ -102,6 +102,23 @@ Appetitive-cost test (stated 2026-12-03, before any run on these seeds):
   its aversive gain. Fail: no appetitive cost is established ("aversive gain,
   appetitive unclear"). The CSV and this outcome are committed either way.
 
+MBON33 label check (stated 2026-12-03, before any run with --mbon33):
+  MBON33 (gamma2gamma3) is labeled a punishment-compartment MBON only because 42%
+  (< 50%) of its dopamine input is from PAM. 55% of its KC inputs are visual KCs,
+  so it may carry much of the result. Rubin & Aso 2024 found that activating it is
+  appetitive. Two variants, each at the best setting from REPORT 4.18
+  (eta 0.003, rho 0.1), clean labels, fresh seeds:
+  python3.13 Fly_Brain6.py --seed_start 2300 --seeds 200 --inputs clean --eta 0.003 --rho 0.1 --mbon33 reward
+  python3.13 Fly_Brain6.py --seed_start 2500 --seeds 200 --inputs clean --eta 0.003 --rho 0.1 --mbon33 drop
+  (reward = MBON33 counted as a reward MBON; drop = MBON33 removed from the circuit,
+  before shuffling.)
+  For EACH variant, the stated test is the robust result from 4.18:
+    connectome higher on auc_nonodor_bad, two-sided paired, p < 0.025
+    (0.05 split over the two variants).
+  Exploratory: auc_nonodor_good (expected lower) and auc_nonodor.
+  Pass in both: the aversive advantage does not hinge on MBON33's label.
+  Fail in either: it does, and the report must say which label it needs.
+
 Run:  python3.13 Fly_Brain6.py --check     (smoke test)
       python3.13 Fly_Brain6.py             (seeds 190-289)
 Needs Fly_Brain4.py, Fly_Brain5.py, kc_mbon_adjacency.npz, pn_kc_adjacency.npz,
@@ -192,8 +209,19 @@ def scores(agent, task, active, naive):
 
 
 # ---------------------------------------------------------------- one run
-def init_worker(clean_labels=False):
-    _DATA.update(fb5.load_data(clean_labels=clean_labels))
+def init_worker(clean_labels=False, mbon33="punish"):
+    D = fb5.load_data(clean_labels=clean_labels)
+    if mbon33 != "punish":
+        i = [k for k, n in enumerate(D["mbon_names"]) if str(n).startswith("MBON33")]
+        assert len(i) == 1, i
+        if mbon33 == "reward":
+            D["reward_mbon"] = D["reward_mbon"].copy()
+            D["reward_mbon"][i[0]] = True
+        else:                                                   # drop
+            keep = np.ones(len(D["mbon_names"]), bool)
+            keep[i[0]] = False
+            D["M"], D["reward_mbon"], D["mbon_names"] = D["M"][:, keep], D["reward_mbon"][keep], D["mbon_names"][keep]
+    _DATA.update(D)
 
 
 def run_one(job):
@@ -241,6 +269,8 @@ def main():
     parser.add_argument("--eta", type=float, default=ETA, help="robustness checks only")
     parser.add_argument("--rho", type=float, default=RHO, help="robustness checks only")
     parser.add_argument("--norm", choices=["indegree", "none"], default=NORM, help="robustness checks only")
+    parser.add_argument("--mbon33", choices=["punish", "reward", "drop"], default="punish",
+                        help="MBON33 label check: punish (default, as labeled), reward, or drop")
     parser.add_argument("--inputs", choices=["original", "clean"], default="original",
                         help="clean = label fixes from LITREVIEW.md (no OA in visual, no VP/WEDPN in odor)")
     args = parser.parse_args()
@@ -250,12 +280,12 @@ def main():
 
     seeds = range(args.seed_start, args.seed_start + args.seeds)
     print(f"Seeds {seeds.start}-{seeds.stop - 1}, overlap {args.overlap}, eta {args.eta}, rho {args.rho}, norm {args.norm}, "
-          f"inputs {args.inputs}, {args.trials} trials, {args.workers} workers")
+          f"inputs {args.inputs}, MBON33 {args.mbon33}, {args.trials} trials, {args.workers} workers")
     settings = (args.overlap, args.eta, args.rho, args.norm)
     jobs = [(s, c, args.trials, args.eval_every, settings) for s in seeds for c in CONDITIONS]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers, initializer=init_worker,
-                             initargs=(args.inputs == "clean",)) as ex:
+                             initargs=(args.inputs == "clean", args.mbon33)) as ex:
         futures = [ex.submit(run_one, j) for j in jobs]
         for i, f in enumerate(as_completed(futures), 1):
             rows.append(f.result())
@@ -297,6 +327,7 @@ def main():
     tag = "" if settings[:3] == (0.0, 0.1, 0.01) else f"_ov{args.overlap}_eta{args.eta}_rho{args.rho}"
     tag += "" if args.norm == "indegree" else "_normnone"
     tag += "" if args.inputs == "original" else "_clean"
+    tag += "" if args.mbon33 == "punish" else f"_mbon33{args.mbon33}"
     name = "fly_brain6_check.csv" if args.check else f"fly_brain6_seeds{seeds.start}-{seeds.stop - 1}{tag}.csv"
     out = os.path.join(HERE, name)
     df.to_csv(out, index=False)
