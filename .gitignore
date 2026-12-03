@@ -27,3 +27,6 @@ cache/
 
 # macOS
 .DS_Store
+
+# FlyWire raw downloads (large; re-download from Zenodo / GitHub)
+flywire/data/
