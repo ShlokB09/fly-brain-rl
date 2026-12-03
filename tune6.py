@@ -29,8 +29,19 @@ Stated 2026-12-03, before any run of this script:
   better setting might lie outside it). Grid: eta 0.03/0.1/0.3/0.6 x rho 0/0.01/0.03.
 Clean input labels, overlap 0, norm indegree, 2,000 trials, as in 4.15-4.16.
 
+Extended grid (stated 2026-12-03, after the first tune6 run and before this one):
+  The first run's best setting for BOTH wirings was a corner of the grid
+  (eta 0.03, rho 0.03), and the connectome's advantage shrank toward that corner.
+  So the grid is extended past it, on fresh seeds:
+  python3.13 tune6.py --etas 0.003 0.01 0.03 0.1 --rhos 0.01 0.03 0.1 0.3 \
+                      --tune_start 2000 --test_start 2100
+  Same stated tests as above (PRIMARY auc_nonodor p < 0.05; SECONDARY
+  auc_nonodor_bad, connectome higher, p < 0.025), each wiring at its own best.
+  If a best setting is again on the edge, the result is reported as "at the best
+  setting found", not "at the best setting". Committed either way.
+
 Run:  python3.13 tune6.py --check     (smoke test: 1 tuning seed, 2 test seeds, 200 trials)
-      python3.13 tune6.py             (about 5-10 minutes)
+      python3.13 tune6.py             (about 5-10 minutes; seeds 1600-1629 / 1700-1899)
 Needs Fly_Brain4.py, Fly_Brain5.py, Fly_Brain6.py and their data files.
 """
 import os
@@ -55,13 +66,18 @@ def run_all(jobs, workers):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--etas", type=float, nargs="+", default=ETAS)
+    parser.add_argument("--rhos", type=float, nargs="+", default=RHOS)
+    parser.add_argument("--tune_start", type=int, default=1600)
+    parser.add_argument("--test_start", type=int, default=1700)
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     args = parser.parse_args()
-    tune_seeds, test_seeds, trials = range(1600, 1630), range(1700, 1900), 2000
+    tune_seeds, test_seeds, trials = range(args.tune_start, args.tune_start + 30), range(args.test_start, args.test_start + 200), 2000
     if args.check:
-        tune_seeds, test_seeds, trials = range(1600, 1601), range(1700, 1702), 200
+        tune_seeds, test_seeds, trials = range(args.tune_start, args.tune_start + 1), range(args.test_start, args.test_start + 2), 200
         print("CHECK MODE: only tests that it runs; ignore the numbers.")
-    grid = [(e, r) for e in ETAS for r in RHOS]
+    etas, rhos = sorted(args.etas), sorted(args.rhos)
+    grid = [(e, r) for e in etas for r in rhos]
 
     # ---------------------------------------------------------------- step 1: tuning
     print(f"Tuning: {len(grid)} settings x 2 wirings x {len(tune_seeds)} seeds (seeds {tune_seeds.start}-{tune_seeds.stop - 1})")
@@ -76,7 +92,7 @@ def main():
     print(table.round(3).to_string())
     best = {c: table[c].idxmax() for c in f6.CONDITIONS}
     for c, (e, r) in best.items():
-        edge = e in (ETAS[0], ETAS[-1]) or r == RHOS[-1]     # rho = 0 is a natural floor, not an edge
+        edge = e in (etas[0], etas[-1]) or r == rhos[-1] or (r == rhos[0] and r > 0)   # rho = 0 is a natural floor
         print(f"  best for {c:<15} eta {e}, rho {r}" + ("   (on the edge of the grid)" if edge else ""))
 
     # ---------------------------------------------------------------- step 2: test
@@ -104,9 +120,11 @@ def main():
             print(f"  exploratory {m}: p = {fb.paired_permutation_p(tab['connectome'][m].to_numpy(), tab['degree_shuffle'][m].to_numpy(), rng):.3f}")
 
     suffix = "_check" if args.check else ""
-    tune.to_csv(os.path.join(HERE, f"tune6_tuning_seeds1600-1629{suffix}.csv"), index=False)
-    test.to_csv(os.path.join(HERE, f"tune6_test_seeds1700-1899{suffix}.csv"), index=False)
-    print(f"\nSaved tune6_tuning_seeds1600-1629{suffix}.csv and tune6_test_seeds1700-1899{suffix}.csv")
+    f1 = f"tune6_tuning_seeds{tune_seeds.start}-{tune_seeds.stop - 1}{suffix}.csv"
+    f2 = f"tune6_test_seeds{test_seeds.start}-{test_seeds.stop - 1}{suffix}.csv"
+    tune.to_csv(os.path.join(HERE, f1), index=False)
+    test.to_csv(os.path.join(HERE, f2), index=False)
+    print(f"\nSaved {f1} and {f2}")
 
 
 if __name__ == "__main__":
