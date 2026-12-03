@@ -2,7 +2,7 @@
 
 **Question:** Does the real wiring of the fruit fly mushroom body (FlyEM hemibrain v1.2.1) change how a learning circuit learns, compared with matched controls that differ only in the wiring?
 
-**Status:** proof of concept. Main model on the hemibrain; key result replicated on the male CNS connectome (both hemispheres), anatomy also checked in FlyWire. Every test was stated in the code before it was run, on fresh random seeds, and every result is reported, including nulls and reversals. The full write-up is [`REPORT.md`](REPORT.md) (Sections 4.1–4.22).
+**Status:** proof of concept. Main model on the hemibrain; key result replicated on the male CNS connectome (both hemispheres), anatomy also checked in FlyWire. Every test was stated in the code before it was run, on fresh random seeds, and every result is reported, including nulls and reversals. The full write-up is [`REPORT.md`](REPORT.md) (Sections 4.1–4.23).
 
 ## Main findings (in this model)
 
@@ -10,11 +10,11 @@
 2. **Fly-like dopamine learning rule (`Fly_Brain6`):** Kenyon cell (KC)→output neuron (MBON) synapses weaken only when the KC is active and that compartment's dopamine fires, and behavior is a fixed readout. With this rule the real wiring differs from a degree-matched shuffle, but only for the ~168 **visual** Kenyon cells, which the hemibrain routes onto a few MBONs:
    - Visual learning becomes **lopsided by valence**: the real wiring helps one kind of learning (avoiding punished cues, or approaching rewarded ones) and hurts the other. Odor learning is unaffected.
    - **Which way it tips depends on the dopamine label of one output neuron, MBON33** (γ2γ3; 42% reward-type dopamine input). Labeled "punishment", the real wiring favors avoidance learning. Labeled "reward", removed, or given its hemibrain mix of dopamine inputs, it favors approach learning (Sections 4.19–4.20). With two shares corrected from the FlyWire connectome (MBON11, MBON33), the tilt toward approach learning kept its direction but shrank to about 2 points (Section 4.21). So with every data-based labeling tried, the real wiring tilts visual learning toward reward, by a small amount.
-   - **Replicated in a second fly** (male CNS connectome, each hemisphere's own wiring and dopamine shares, stated in advance): punished visual cues −0.080 and −0.203, rewarded +0.039 and +0.080, p < 0.001 (Section 4.22). Settings were carried over from the hemibrain, not re-tuned.
+   - **Replicated in a second fly** (male CNS connectome, each hemisphere's own wiring and dopamine shares, stated in advance): punished visual cues −0.080 and −0.203, rewarded +0.039 and +0.080, p < 0.001 (Section 4.22). It also held with each wiring tuned to its own best learning rates (punished −0.070 / −0.186, rewarded +0.026 / +0.075; Section 4.23).
    - With each wiring given its own best learning rates, the overall advantage of the real wiring shrinks to almost nothing (Section 4.18). What survives is the lopsidedness, not "better learning".
 3. **Testable prediction:** silencing MBON33 in flies should change the balance between aversive and appetitive *visual* (color) learning, with no effect on odor learning. Genetic lines for MBON33 exist (Rubin & Aso 2024).
 
-**Not shown:** anything about real flies (no behavioral data compared). The male CNS replication has not yet been checked with per-wiring tuning or a shuffle-vs-shuffle placebo. FlyWire has too few KC→MBON synapses to run the model on (Section 4.22).
+**Not shown:** anything about real flies (no behavioral data compared). The male CNS result has not yet been checked with a shuffle-vs-shuffle placebo. FlyWire has too few KC→MBON synapses to run the model on (Section 4.22).
 
 ## Setup
 
@@ -36,7 +36,7 @@ Get a token from your account page at https://neuprint.janelia.org. Never commit
 - `fetch_kc_mbon.py`, `fetch_pn_kc.py`, `fetch_dan_mbon.py`: pull KC→MBON, PN→KC and dopamine-neuron→MBON wiring, and the inputs to the non-odor (visual) KCs, from neuPrint.
 - `Fly_Brain6.py`: current model (dopamine three-factor rule, classical conditioning). Options: `--inputs clean` (corrected input labels), `--labels graded` (measured dopamine shares), `--mbon33` (label check), `--eta/--rho` (learning rates).
 - `fetch_flywire.py`, `flywire_vs_hemibrain.py`: FlyWire v783 inputs per hemisphere (from Zenodo, no token) and a comparison with the hemibrain.
-- `fetch_malecns.py`, `fetch_malecns2.py`, `Fly_Brain7_malecns.py`: male CNS v1.0 inputs per hemisphere (neuPrint) and a wrapper that runs `Fly_Brain6` on them unchanged.
+- `fetch_malecns.py`, `fetch_malecns2.py`, `Fly_Brain7_malecns.py`, `tune7_malecns.py`: male CNS v1.0 inputs per hemisphere (neuPrint), a wrapper that runs `Fly_Brain6` on them unchanged, and per-wiring tuning on them.
 - `tune6.py`: tunes learning rates separately for each wiring, then tests.
 - `mechanism6.py`: why the real wiring differs (per-cue analysis).
 - `Fly_Brain5.py`: gradient-trained model with reward/punishment compartments and the visual channel; also holds the shared data loader.
