@@ -119,6 +119,24 @@ MBON33 label check (stated 2026-12-03, before any run with --mbon33):
   Pass in both: the aversive advantage does not hinge on MBON33's label.
   Fail in either: it does, and the report must say which label it needs.
 
+Graded-label test (stated 2026-12-03, before any run with --labels graded):
+  The MBON33 check (REPORT 4.19) showed the direction of the trade-off hinges on
+  forcing each MBON to be all-reward or all-punishment at a 50% cutoff. With
+  --labels graded, each MBON uses its measured PAM share p (dan_mbon.npz):
+    dopamine on a trial  g = p * reward + (1 - p) * punishment
+    weight change        w <- w - eta * g * w + rho * (1 - g) * (1 - w)
+    approach drive       = mean of MBON activity weighted by (1 - p)
+                           minus mean weighted by p
+  For MBONs with p = 0 or 1 this is the same as before; 7 MBONs are mixed
+  (MBON33 0.42, MBON11 0.75, MBON10 0.88, MBON30 0.21, MBON20 0.16, MBON15 0.13,
+  MBON34 0.11). Settings from REPORT 4.18, clean labels, fresh seeds:
+  python3.13 Fly_Brain6.py --seed_start 2700 --seeds 200 --inputs clean --eta 0.003 --rho 0.1 --labels graded
+  PRIMARY: connectome vs shuffle on auc_nonodor_bad, two-sided paired, p < 0.05.
+    Connectome higher: with data-based labels the real wiring favors aversive
+    visual learning. Connectome lower: it favors appetitive. Not significant: no
+    direction is established.
+  Exploratory: auc_nonodor_good, auc_nonodor, auc_odor.
+
 Run:  python3.13 Fly_Brain6.py --check     (smoke test)
       python3.13 Fly_Brain6.py             (seeds 190-289)
 Needs Fly_Brain4.py, Fly_Brain5.py, kc_mbon_adjacency.npz, pn_kc_adjacency.npz,
@@ -147,8 +165,9 @@ _DATA = {}
 
 # ---------------------------------------------------------------- circuit
 class DopamineMB:
-    def __init__(self, mask, G, H, olfactory, reward_mbon, visual=None):
+    def __init__(self, mask, G, H, olfactory, reward_mbon, visual=None, pam_share=None):
         visual = ~olfactory if visual is None else visual
+        self.p = None if pam_share is None else np.asarray(pam_share, float)   # graded labels (REPORT 4.20)
         self.mask = mask.T.astype(bool)                       # [mbon, kc]
         self.G, self.H = G, H
         self.norm = mask.shape[0] / mask.sum(0) if NORM == "indegree" else np.ones(mask.shape[1])
@@ -169,9 +188,18 @@ class DopamineMB:
 
     def approach_drive(self, active):
         m = self.mbon(active)
+        if self.p is not None:                                 # each MBON counts toward both sides by its share
+            return (m * (1 - self.p)).sum() / (1 - self.p).sum() - (m * self.p).sum() / self.p.sum()
         return m[~self.rew].mean() - m[self.rew].mean()
 
     def learn(self, active, reward, punish):
+        if self.p is not None:                                 # graded: dopamine strength = share of that cluster
+            g = (self.p * reward + (1 - self.p) * punish)[:, None]
+            syn = self.mask[:, active]
+            w = self.w[:, active]
+            w = w - ETA * g * w + RHO * (1 - g) * (1 - w)
+            self.w[:, active] = np.where(syn, w, self.w[:, active])
+            return
         da = np.where(self.rew, reward, punish).astype(bool)   # which compartments get dopamine
         syn = self.mask[:, active]
         w = self.w[:, active]
@@ -209,8 +237,9 @@ def scores(agent, task, active, naive):
 
 
 # ---------------------------------------------------------------- one run
-def init_worker(clean_labels=False, mbon33="punish"):
+def init_worker(clean_labels=False, mbon33="punish", graded=False):
     D = fb5.load_data(clean_labels=clean_labels)
+    D["graded"] = graded
     if mbon33 != "punish":
         i = [k for k, n in enumerate(D["mbon_names"]) if str(n).startswith("MBON33")]
         assert len(i) == 1, i
@@ -221,6 +250,7 @@ def init_worker(clean_labels=False, mbon33="punish"):
             keep = np.ones(len(D["mbon_names"]), bool)
             keep[i[0]] = False
             D["M"], D["reward_mbon"], D["mbon_names"] = D["M"][:, keep], D["reward_mbon"][keep], D["mbon_names"][keep]
+            D["pam_share"] = D["pam_share"][keep]
     _DATA.update(D)
 
 
@@ -232,7 +262,8 @@ def run_one(job):
     rng = np.random.default_rng(seed)
     mask = D["M"] if name == "connectome" else fb.degree_preserving_shuffle(D["M"], rng)
     task = Conditioning(np.random.default_rng(seed), D["G"].shape[0], D["H"].shape[0])
-    agent = DopamineMB(mask, D["G"], D["H"], D["olfactory"], D["reward_mbon"], D["visual"])
+    agent = DopamineMB(mask, D["G"], D["H"], D["olfactory"], D["reward_mbon"], D["visual"],
+                       D["pam_share"] if D.get("graded") else None)
     active = [agent.kc_activity(task.odor[c], task.other[c]) for c in range(2 * N_CUES)]
     naive = np.array([agent.approach_drive(a) for a in active])
     order = np.random.default_rng(seed + 10_000)
@@ -271,6 +302,8 @@ def main():
     parser.add_argument("--norm", choices=["indegree", "none"], default=NORM, help="robustness checks only")
     parser.add_argument("--mbon33", choices=["punish", "reward", "drop"], default="punish",
                         help="MBON33 label check: punish (default, as labeled), reward, or drop")
+    parser.add_argument("--labels", choices=["binary", "graded"], default="binary",
+                        help="graded = each MBON gets reward/punishment dopamine and output weight by its PAM share")
     parser.add_argument("--inputs", choices=["original", "clean"], default="original",
                         help="clean = label fixes from LITREVIEW.md (no OA in visual, no VP/WEDPN in odor)")
     args = parser.parse_args()
@@ -280,12 +313,12 @@ def main():
 
     seeds = range(args.seed_start, args.seed_start + args.seeds)
     print(f"Seeds {seeds.start}-{seeds.stop - 1}, overlap {args.overlap}, eta {args.eta}, rho {args.rho}, norm {args.norm}, "
-          f"inputs {args.inputs}, MBON33 {args.mbon33}, {args.trials} trials, {args.workers} workers")
+          f"inputs {args.inputs}, MBON33 {args.mbon33}, labels {args.labels}, {args.trials} trials, {args.workers} workers")
     settings = (args.overlap, args.eta, args.rho, args.norm)
     jobs = [(s, c, args.trials, args.eval_every, settings) for s in seeds for c in CONDITIONS]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers, initializer=init_worker,
-                             initargs=(args.inputs == "clean", args.mbon33)) as ex:
+                             initargs=(args.inputs == "clean", args.mbon33, args.labels == "graded")) as ex:
         futures = [ex.submit(run_one, j) for j in jobs]
         for i, f in enumerate(as_completed(futures), 1):
             rows.append(f.result())
@@ -328,6 +361,7 @@ def main():
     tag += "" if args.norm == "indegree" else "_normnone"
     tag += "" if args.inputs == "original" else "_clean"
     tag += "" if args.mbon33 == "punish" else f"_mbon33{args.mbon33}"
+    tag += "" if args.labels == "binary" else "_graded"
     name = "fly_brain6_check.csv" if args.check else f"fly_brain6_seeds{seeds.start}-{seeds.stop - 1}{tag}.csv"
     out = os.path.join(HERE, name)
     df.to_csv(out, index=False)

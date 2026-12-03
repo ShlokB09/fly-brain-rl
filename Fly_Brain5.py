@@ -114,6 +114,7 @@ def load_data(min_synapses=3, min_kc_inputs=10, clean_labels=False):
     reward_mbon = v["pam_share"][keep] >= 0.5
     return {"M": M.astype(np.float32), "G": G.astype(np.float32), "H": H.astype(np.float32),
             "olfactory": olfactory, "visual": visual, "reward_mbon": reward_mbon,
+            "pam_share": v["pam_share"][keep],
             "mbon_names": v["mbon_instances"][keep]}
 
 
