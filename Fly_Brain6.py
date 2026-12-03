@@ -74,6 +74,23 @@ Normalization check (stated 2026-12-03, before any run with --norm none):
   If both pass, the aversive advantage does not depend on normalization.
   If neither passes, it was produced by normalization amplifying small MBONs.
 
+Label-fix check (stated 2026-12-03, before any run with --inputs clean):
+  The literature review (LITREVIEW.md) found two input-labeling errors:
+    - the non-odor (visual) channel included octopamine neurons (OA-VPM3, OA-VPM4,
+      OA-ASM1, OA-VUMa2, OA-VUMa7: 204 of 9,930 synapses, 2%), which are
+      neuromodulators, not senses
+    - the odor channel included the VP glomeruli (temperature and humidity) and
+      two WEDPN types (6% of PN->KC synapses)
+  --inputs clean removes both (see Fly_Brain5.load_data). The visual channel keeps
+  the same 168 KCs; the 14 KCs whose only PN input was VP are driven by no cue.
+  python3.13 Fly_Brain6.py --seed_start 700 --seeds 100 --inputs clean
+  Everything else as the main run (overlap 0, eta 0.1, rho 0.01, norm indegree).
+  PRIMARY: connectome vs shuffle, auc_nonodor, two-sided paired, p < 0.05.
+  SECONDARY: connectome vs shuffle, auc_nonodor_bad, connectome higher, p < 0.025.
+  Both pass: the result survives the label fixes.
+  Primary fails: the result depended on mislabeled inputs; REPORT 4.12-4.14 must
+  be qualified. The CSV and this outcome are committed either way.
+
 Run:  python3.13 Fly_Brain6.py --check     (smoke test)
       python3.13 Fly_Brain6.py             (seeds 190-289)
 Needs Fly_Brain4.py, Fly_Brain5.py, kc_mbon_adjacency.npz, pn_kc_adjacency.npz,
@@ -102,14 +119,15 @@ _DATA = {}
 
 # ---------------------------------------------------------------- circuit
 class DopamineMB:
-    def __init__(self, mask, G, H, olfactory, reward_mbon):
+    def __init__(self, mask, G, H, olfactory, reward_mbon, visual=None):
+        visual = ~olfactory if visual is None else visual
         self.mask = mask.T.astype(bool)                       # [mbon, kc]
         self.G, self.H = G, H
         self.norm = mask.shape[0] / mask.sum(0) if NORM == "indegree" else np.ones(mask.shape[1])
         self.rew = reward_mbon
         self.w = np.ones(self.mask.shape)                      # all synapses start at full strength
         self.k_odor = max(1, int(fb5.KC_ACTIVE * olfactory.sum()))
-        self.k_other = max(1, int(fb5.KC_ACTIVE * (~olfactory).sum()))
+        self.k_other = max(1, int(fb5.KC_ACTIVE * visual.sum()))
 
     def kc_activity(self, odor, other):
         drive = odor @ self.G + other @ self.H
@@ -163,8 +181,8 @@ def scores(agent, task, active, naive):
 
 
 # ---------------------------------------------------------------- one run
-def init_worker():
-    _DATA.update(fb5.load_data())
+def init_worker(clean_labels=False):
+    _DATA.update(fb5.load_data(clean_labels=clean_labels))
 
 
 def run_one(job):
@@ -175,7 +193,7 @@ def run_one(job):
     rng = np.random.default_rng(seed)
     mask = D["M"] if name == "connectome" else fb.degree_preserving_shuffle(D["M"], rng)
     task = Conditioning(np.random.default_rng(seed), D["G"].shape[0], D["H"].shape[0])
-    agent = DopamineMB(mask, D["G"], D["H"], D["olfactory"], D["reward_mbon"])
+    agent = DopamineMB(mask, D["G"], D["H"], D["olfactory"], D["reward_mbon"], D["visual"])
     active = [agent.kc_activity(task.odor[c], task.other[c]) for c in range(2 * N_CUES)]
     naive = np.array([agent.approach_drive(a) for a in active])
     order = np.random.default_rng(seed + 10_000)
@@ -212,6 +230,8 @@ def main():
     parser.add_argument("--eta", type=float, default=ETA, help="robustness checks only")
     parser.add_argument("--rho", type=float, default=RHO, help="robustness checks only")
     parser.add_argument("--norm", choices=["indegree", "none"], default=NORM, help="robustness checks only")
+    parser.add_argument("--inputs", choices=["original", "clean"], default="original",
+                        help="clean = label fixes from LITREVIEW.md (no OA in visual, no VP/WEDPN in odor)")
     args = parser.parse_args()
     if args.check:
         args.seeds, args.trials = 1, 200
@@ -219,11 +239,12 @@ def main():
 
     seeds = range(args.seed_start, args.seed_start + args.seeds)
     print(f"Seeds {seeds.start}-{seeds.stop - 1}, overlap {args.overlap}, eta {args.eta}, rho {args.rho}, norm {args.norm}, "
-          f"{args.trials} trials, {args.workers} workers")
+          f"inputs {args.inputs}, {args.trials} trials, {args.workers} workers")
     settings = (args.overlap, args.eta, args.rho, args.norm)
     jobs = [(s, c, args.trials, args.eval_every, settings) for s in seeds for c in CONDITIONS]
     rows = []
-    with ProcessPoolExecutor(max_workers=args.workers, initializer=init_worker) as ex:
+    with ProcessPoolExecutor(max_workers=args.workers, initializer=init_worker,
+                             initargs=(args.inputs == "clean",)) as ex:
         futures = [ex.submit(run_one, j) for j in jobs]
         for i, f in enumerate(as_completed(futures), 1):
             rows.append(f.result())
@@ -255,12 +276,16 @@ def main():
               f"(95% CI {np.percentile(boot, 2.5):+.3f} to {np.percentile(boot, 97.5):+.3f}), "
               f"p = {fb.paired_permutation_p(a, b, rng):.3f}, connectome better on {(d > 0).sum()}, "
               f"worse on {(d < 0).sum()} of {len(d)} seeds")
+        a, b = tab["connectome"]["auc_nonodor_bad"], tab["degree_shuffle"]["auc_nonodor_bad"]
+        print(f"\nSECONDARY (label-fix check): auc_nonodor_bad, connectome {a.mean():.3f} vs shuffle {b.mean():.3f}, "
+              f"difference {(a - b).mean():+.3f}, p = {fb.paired_permutation_p(a, b, np.random.default_rng(1)):.3f} (pass: connectome higher, p < 0.025)")
         print("\nExploratory, connectome vs shuffle:")
         for m in metrics[1:]:
             print(f"  {m:<14} p = {fb.paired_permutation_p(tab['connectome'][m], tab['degree_shuffle'][m], rng):.3f}")
 
     tag = "" if settings[:3] == (0.0, 0.1, 0.01) else f"_ov{args.overlap}_eta{args.eta}_rho{args.rho}"
     tag += "" if args.norm == "indegree" else "_normnone"
+    tag += "" if args.inputs == "original" else "_clean"
     name = "fly_brain6_check.csv" if args.check else f"fly_brain6_seeds{seeds.start}-{seeds.stop - 1}{tag}.csv"
     out = os.path.join(HERE, name)
     df.to_csv(out, index=False)

@@ -71,7 +71,16 @@ _DATA = {}
 
 
 # ---------------------------------------------------------------- data
-def load_data(min_synapses=3, min_kc_inputs=10):
+def load_data(min_synapses=3, min_kc_inputs=10, clean_labels=False):
+    """clean_labels=False reproduces every run up to REPORT 4.14 exactly.
+    clean_labels=True applies the two label fixes from LITREVIEW.md (REPORT 4.15):
+      - odor channel: drop the VP glomeruli (temperature/humidity, Marin et al. 2020)
+        and the WEDPN types, so the channel is olfactory PNs only
+      - visual channel: drop octopamine neurons (OA-*), which are neuromodulators,
+        not sensory inputs
+    In both modes the visual channel is the same 168 KCs (no PN input at all) and
+    the same 50 MBONs are kept. With clean labels, 14 KCs whose only PN input was
+    VP belong to neither channel: they stay wired to MBONs but no cue drives them."""
     d = np.load(os.path.join(HERE, "kc_mbon_adjacency.npz"), allow_pickle=True)
     p = np.load(os.path.join(HERE, "pn_kc_adjacency.npz"), allow_pickle=True)
     v = np.load(os.path.join(HERE, "dan_mbon.npz"), allow_pickle=True)
@@ -79,9 +88,16 @@ def load_data(min_synapses=3, min_kc_inputs=10):
     assert (d["kc_ids"] == p["kc_ids"]).all() and (d["mbon_ids"] == v["mbon_ids"]).all()
 
     G = np.where(p["G"] >= min_synapses, p["G"], 0.0)              # [glomerulus, kc]
+    any_pn = G.sum(0) > 0                                          # KCs with any PN input
+    visual = ~any_pn                                               # the 168 non-odor (visual) KCs
+    if clean_labels:
+        gl = p["glomeruli"].astype(str)
+        thermo = np.char.startswith(gl, "VP") | np.char.startswith(gl, "WEDPN")
+        G = G[~thermo]
+        o = o[~o.pre_type.str.startswith("OA-")]
     olfactory = G.sum(0) > 0
     M = d["W"] >= min_synapses                                     # [kc, mbon], all 1,927 KCs
-    keep = M[olfactory].sum(0) >= min_kc_inputs                    # same 50 MBONs as Fly_Brain4
+    keep = M[any_pn].sum(0) >= min_kc_inputs                       # same 50 MBONs as Fly_Brain4
     M = M[:, keep]
 
     # non-odor channel: one unit per upstream cell type (untyped cells: one unit each)
@@ -93,11 +109,11 @@ def load_data(min_synapses=3, min_kc_inputs=10):
     H = np.zeros((len(units), len(d["kc_ids"])))
     for u, b, w in o.groupby(["unit", "bodyId_post"]).weight.sum().reset_index().itertuples(index=False):
         H[u_idx[u], k_idx[b]] += w
-    H[:, olfactory] = 0                                            # this channel = the 168 non-odor KCs only
+    H[:, ~visual] = 0                                              # this channel = the 168 non-odor KCs only
 
     reward_mbon = v["pam_share"][keep] >= 0.5
     return {"M": M.astype(np.float32), "G": G.astype(np.float32), "H": H.astype(np.float32),
-            "olfactory": olfactory, "reward_mbon": reward_mbon,
+            "olfactory": olfactory, "visual": visual, "reward_mbon": reward_mbon,
             "mbon_names": v["mbon_instances"][keep]}
 
 
