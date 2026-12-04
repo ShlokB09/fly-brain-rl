@@ -47,6 +47,20 @@ hemibrain placebo run):
     a wiring-specific claim.
   SECONDARY: auc_nonodor_good, connectome higher. Committed either way.
 
+Hemibrain placebo at the ORIGINAL binary labels (stated 2026-12-04, after 4.25 and
+before any run with --labels binary):
+  The largest effects in the project (4.12-4.16: punished non-odor cues about +0.14
+  to +0.17, connectome HIGHER) used binary labels (PAM share >= 0.5 = reward, so
+  MBON33 counts as punishment) at eta 0.1, rho 0.01, clean inputs (4.15 setup).
+  They were never placebo-tested.
+    python3.13 placebo7_malecns.py --dataset hemibrain --labels binary --eta 0.1 --rho 0.01 --seed_start 6300
+  Same 100 placebo wirings (seeds 900000-900099), 20 task seeds (6300-6319).
+  PRIMARY: empirical two-sided p on auc_nonodor_bad < 0.05, connectome HIGHER.
+    Pass: under these labels the real hemibrain wiring has an aversive advantage
+    beyond random wiring (the label itself remains contested, 4.19-4.21).
+    Fail: even the project's largest effect is within what a random fixed wiring shows.
+  SECONDARY: auc_nonodor_good, connectome LOWER. Committed either way.
+
 Smoke test: python3.13 placebo7_malecns.py --side left --seed_start 6000 --check
 Needs malecns/<side>/ from fetch_malecns.py and fetch_malecns2.py.
 """
@@ -58,7 +72,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 N_PLACEBO, N_SEEDS, PLACEBO_SEED = 100, 20, 900000
-SETTINGS = (0.0, 0.003, 0.1, "indegree")      # overlap, eta, rho, norm (REPORT 4.22)
+DEFAULT_ETA, DEFAULT_RHO = 0.003, 0.1         # REPORT 4.22 settings
 
 def make_data_dir(side):
     """Copy of the male CNS files with pam_share = mushroom-body-only share (as in tune7_malecns.py)."""
@@ -81,10 +95,16 @@ if __name__ == "__main__":
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--dataset", choices=["malecns", "hemibrain"], default="malecns")
     pre.add_argument("--side", choices=["left", "right"])
+    pre.add_argument("--labels", choices=["graded", "binary"], default="graded")
+    pre.add_argument("--eta", type=float, default=DEFAULT_ETA)
+    pre.add_argument("--rho", type=float, default=DEFAULT_RHO)
     a0 = pre.parse_known_args()[0]
+    os.environ["FLY7_GRADED"] = "1" if a0.labels == "graded" else "0"
+    os.environ["FLY7_ETA"], os.environ["FLY7_RHO"] = str(a0.eta), str(a0.rho)
     if a0.dataset == "hemibrain":
         os.environ["FLY7_DATA_DIR"] = HERE                       # the hemibrain files in this folder
-        os.environ["FLY7_PAM_OVERRIDE"] = "MBON11=0.06 MBON33=0.285"   # REPORT 4.21 B
+        os.environ["FLY7_PAM_OVERRIDE"] = ("MBON11=0.06 MBON33=0.285"  # REPORT 4.21 B
+                                           if a0.labels == "graded" else "")  # binary: labels as in 4.12-4.16
     else:
         assert a0.side, "--side is required for the male CNS"
         os.environ["FLY7_DATA_DIR"] = make_data_dir(a0.side)
@@ -95,7 +115,9 @@ fb5.HERE = os.environ["FLY7_DATA_DIR"]
 import Fly_Brain4 as fb    # noqa: E402
 import Fly_Brain6 as f6    # noqa: E402
 
-INIT = (True, "punish", True, tuple(os.environ["FLY7_PAM_OVERRIDE"].split()))  # clean, MBON33 as measured, graded
+INIT = (True, "punish", os.environ["FLY7_GRADED"] == "1",                     # clean inputs, MBON33 as measured
+        tuple(os.environ["FLY7_PAM_OVERRIDE"].split()))
+SETTINGS = (0.0, float(os.environ["FLY7_ETA"]), float(os.environ["FLY7_RHO"]), "indegree")  # overlap, eta, rho, norm
 
 
 def one(job):
@@ -120,17 +142,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", choices=["malecns", "hemibrain"], default="malecns")
     parser.add_argument("--side", choices=["left", "right"])
+    parser.add_argument("--labels", choices=["graded", "binary"], default="graded")
+    parser.add_argument("--eta", type=float, default=DEFAULT_ETA)
+    parser.add_argument("--rho", type=float, default=DEFAULT_RHO)
+    parser.add_argument("--n_placebo", type=int, default=N_PLACEBO)
+    parser.add_argument("--n_seeds", type=int, default=N_SEEDS)
     parser.add_argument("--seed_start", type=int, required=True)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     args = parser.parse_args()
-    n_plac, n_seeds, trials = (3, 2, 200) if args.check else (N_PLACEBO, N_SEEDS, 2000)
+    n_plac, n_seeds, trials = (3, 2, 200) if args.check else (args.n_placebo, args.n_seeds, 2000)
     if args.check:
         print("CHECK MODE: only tests that it runs; ignore the numbers.")
     seeds = range(args.seed_start, args.seed_start + n_seeds)
-    where = "HEMIBRAIN (4.21 B labels)" if args.dataset == "hemibrain" else f"MALE CNS {args.side}"
+    where = (("HEMIBRAIN (4.21 B labels)" if args.labels == "graded" else "HEMIBRAIN (binary labels, 4.12-4.16)")
+             if args.dataset == "hemibrain" else f"MALE CNS {args.side}")
     print(f"{where}: real wiring + {n_plac} placebo wirings, seeds {seeds.start}-{seeds.stop - 1}, "
-          f"eta {SETTINGS[1]}, rho {SETTINGS[2]}, graded labels, clean inputs")
+          f"eta {SETTINGS[1]}, rho {SETTINGS[2]}, {args.labels} labels, clean inputs")
     jobs = [(w, s, trials) for w in range(-1, n_plac) for s in seeds]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers, initializer=f6.init_worker, initargs=INIT) as ex:
@@ -161,6 +189,9 @@ def main():
 
     suffix = "_check" if args.check else ""
     tag = "hemibrain" if args.dataset == "hemibrain" else f"malecns_{args.side}"
+    tag += "" if args.labels == "graded" else "_binary"
+    tag += "" if (args.eta, args.rho) == (DEFAULT_ETA, DEFAULT_RHO) else f"_eta{args.eta}_rho{args.rho}"
+    tag += "" if (n_plac, n_seeds) == (N_PLACEBO, N_SEEDS) or args.check else f"_{n_plac}x{n_seeds}"
     out = f"placebo7_{tag}_seeds{seeds.start}-{seeds.stop - 1}{suffix}.csv"
     df.to_csv(os.path.join(HERE, out), index=False)
     print(f"\nSaved {out}")
