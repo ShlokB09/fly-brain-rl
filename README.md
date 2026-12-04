@@ -2,7 +2,7 @@
 
 A computational study of the *Drosophila* mushroom body, the brain region where flies learn which odors and colors predict reward or punishment. I built learning models whose Kenyon cell (KC) → mushroom body output neuron (MBON) connections come from electron-microscopy connectomes, then compared the real wiring with controls that differ **only** in the wiring.
 
-**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.26). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
+**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.27). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
 
 ## Headline result
 
@@ -17,11 +17,20 @@ A computational study of the *Drosophila* mushroom body, the brain region where 
 
 Most other MBONs get under 15% of their KC input from visual KCs. This concentration was already known (Li et al. 2020; Rubin & Aso 2024); the new part is checking it in FlyWire and the male CNS (REPORT 4.22).
 
-**2. Whether that wiring changes learning is mostly *not* supported.** With a fly-like dopamine learning rule, the real wiring makes visual learning lopsided by valence: worse at avoiding punished visual cues, better at approaching rewarded ones. Compared with a degree-matched shuffle, this replicated in the male CNS with p < 0.001 in both hemispheres. But a placebo test showed that comparison is too lenient: about a third of 100 *random* fixed wirings "pass" it too. Against those 100 random wirings, the real wiring stands out in **only 1 of 3 hemispheres** (male CNS right, p = 0.010). The hemibrain (p = 0.16) and male CNS left (p = 0.21) are within the random range (REPORT 4.24–4.25). The project's largest early effect, +0.17 on punished visual cues in the hemibrain with the original binary dopamine labels, also falls within the random range (p = 0.53, REPORT 4.26). Across random wirings, better punished learning goes with worse rewarded learning, so the valence trade-off itself shows up in random fixed wirings too (correlation −0.57); it is not special to the real one. An after-the-fact check with a less noisy statistic (exploratory, REPORT 4.26) leaves these conclusions unchanged but puts the male CNS left hemisphere at the edge (p = 0.05) rather than clearly null.
+**2. In one fly, the real wiring makes learning from punished visual cues worse than random wiring does. In the other fly, it does not.** With a fly-like dopamine learning rule, the real wiring learns to avoid punished visual cues worse than a degree-matched shuffle does. In the male CNS this held in both hemispheres (p < 0.001). But a placebo test showed that comparison is too lenient: about a third of 100 *random* fixed wirings "pass" it too. So the real test is against those 100 random wirings with the same number of connections per neuron:
+
+| Hemisphere | Punished visual cues vs 100 random wirings | REPORT |
+|---|---|---|
+| Male CNS right | worse than all 100, p = 0.010 | 4.24 |
+| Male CNS left | worse than 98 of 100, p = 0.030 (second stated test; the first, with a noisier statistic, gave p = 0.21) | 4.24, 4.27 |
+| Hemibrain, data-based dopamine labels | within the random range, p = 0.16 | 4.25 |
+| Hemibrain, original binary labels (the early +0.17 effect) | within the random range, p = 0.53 | 4.26 |
+
+The deficit beats random wiring in **2 of 3 hemispheres**. The matching *gain* on rewarded visual cues is not beyond random wiring in any of them (male CNS left p = 0.47). Across random wirings, better punished learning goes with worse rewarded learning (correlation −0.57), so a valence trade-off by itself is not special to the real wiring.
 
 ![Real wiring vs 100 random wirings](figures/placebo_punished_visual.png)
 
-**Conclusion:** in this model, the real KC→MBON wiring does not change visual learning in a way that a random wiring with the same number of connections per neuron would not, except in one hemisphere. That is not evidence about real flies: no fly behavior was compared.
+**Conclusion:** in this model, the male CNS wiring makes punished visual cues harder to learn than almost any random wiring with the same number of connections per neuron, in both hemispheres. Caveats: it is one fly (the hemibrain does not show it under any labels), the left hemisphere needed a second test with a cleaner statistic to pass, and the plot above shows the earlier statistic. Nothing here is compared with real fly behavior.
 
 ## Nulls and reversals (read these first)
 
@@ -33,7 +42,8 @@ Most other MBONs get under 15% of their KC input from visual KCs. This concentra
 | Real wiring slows non-odor learning (gradient model) | Missed the threshold twice (p = 0.056, 0.057) | 4.11 |
 | Real wiring learns visual cues *better* (dopamine rule) | Shrank from +0.04 to +0.007 when each wiring got its own best learning rates | 4.17–4.18 |
 | Real wiring favors avoidance learning | Reversed when MBON33's dopamine label was corrected; it depended on one neuron's label | 4.19–4.21 |
-| Real wiring beats 100 random fixed wirings | Failed in 2 of 3 hemispheres | 4.24–4.25 |
+| Real wiring beats 100 random fixed wirings (first statistic, 20 seeds) | Failed in 2 of 3 hemispheres; the male CNS left later passed with 60 seeds and a cleaner statistic | 4.24–4.25, 4.27 |
+| Real wiring's gain on rewarded visual cues beats random wirings | Not in any hemisphere tested | 4.24–4.27 |
 | Original hemibrain effect (+0.17 punished, binary labels) beats random wirings | Failed (p = 0.53); random wirings vary much more at that learning rate | 4.26 |
 
 ## Reproduce
@@ -49,11 +59,12 @@ python3.13 fetch_kc_mbon.py && python3.13 fetch_pn_kc.py && python3.13 fetch_dan
 # Male CNS v1.0 wiring (neuPrint) -> malecns/<side>/
 python3.13 fetch_malecns.py && python3.13 fetch_malecns2.py
 
-# Headline placebo tests (REPORT 4.24-4.26), then the figure above
+# Headline placebo tests (REPORT 4.24-4.27), then the figure above
 python3.13 placebo7_malecns.py --side left  --seed_start 6000
 python3.13 placebo7_malecns.py --side right --seed_start 6100
 python3.13 placebo7_malecns.py --dataset hemibrain --seed_start 6200
 python3.13 placebo7_malecns.py --dataset hemibrain --labels binary --eta 0.1 --rho 0.01 --seed_start 6300
+python3.13 placebo7_malecns.py --side left --stat own --n_seeds 60 --seed_start 6400
 python3.13 plot_placebo.py
 ```
 
