@@ -2,7 +2,7 @@
 
 A computational study of the *Drosophila* mushroom body, the brain region where flies learn which odors and colors predict reward or punishment. I built learning models whose Kenyon cell (KC) → mushroom body output neuron (MBON) connections come from electron-microscopy connectomes, then compared the real wiring with controls that differ **only** in the wiring.
 
-**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.27). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
+**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.28). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
 
 ## Headline result
 
@@ -25,12 +25,13 @@ Most other MBONs get under 15% of their KC input from visual KCs. This concentra
 | Male CNS left | worse than 98 of 100, p = 0.030 (second stated test; the first, with a noisier statistic, gave p = 0.21) | 4.24, 4.27 |
 | Hemibrain, data-based dopamine labels | within the random range, p = 0.16 | 4.25 |
 | Hemibrain, original binary labels (the early +0.17 effect) | within the random range, p = 0.53 | 4.26 |
+| Male CNS left / right vs 100 shuffles *within* each KC type | not beaten: p = 0.059 / 0.33 | 4.28 |
 
-The deficit beats random wiring in **2 of 3 hemispheres**. The matching *gain* on rewarded visual cues is not beyond random wiring in any of them (male CNS left p = 0.47). Across random wirings, better punished learning goes with worse rewarded learning (correlation −0.57), so a valence trade-off by itself is not special to the real wiring.
+The deficit beats random wiring in **2 of 3 hemispheres**. The matching *gain* on rewarded visual cues is not beyond random wiring in any of them (male CNS left p = 0.47). Across random wirings, better punished learning goes with worse rewarded learning (correlation −0.57), so a valence trade-off by itself is not special to the real wiring. And when the random wirings keep the cell-type pattern (each KC type keeps its MBON targets, only individual cells are shuffled), the real wiring no longer stands out: the effect comes from the known type-level routing, not from which individual cell connects where.
 
 ![Real wiring vs 100 random wirings](figures/placebo_punished_visual.png)
 
-**Conclusion:** in this model, the male CNS wiring makes punished visual cues harder to learn than almost any random wiring with the same number of connections per neuron, in both hemispheres. Caveats: it is one fly (the hemibrain does not show it under any labels), the left hemisphere needed a second test with a cleaner statistic to pass, and the plot above shows the earlier statistic. Nothing here is compared with real fly behavior.
+**Conclusion:** in this model, the male CNS wiring makes punished visual cues harder to learn than almost any random wiring with the same number of connections per neuron, in both hemispheres. That comes from the known cell-type routing of visual KCs (shuffling within KC types removes it, REPORT 4.28), not from cell-level wiring. Caveats: it is one fly (the hemibrain does not show it under any labels), the left hemisphere needed a second test with a cleaner statistic to pass, and the plot above shows the earlier statistic. Nothing here is compared with real fly behavior.
 
 ## Nulls and reversals (read these first)
 
@@ -44,6 +45,7 @@ The deficit beats random wiring in **2 of 3 hemispheres**. The matching *gain* o
 | Real wiring favors avoidance learning | Reversed when MBON33's dopamine label was corrected; it depended on one neuron's label | 4.19–4.21 |
 | Real wiring beats 100 random fixed wirings (first statistic, 20 seeds) | Failed in 2 of 3 hemispheres; the male CNS left later passed with 60 seeds and a cleaner statistic | 4.24–4.25, 4.27 |
 | Real wiring's gain on rewarded visual cues beats random wirings | Not in any hemisphere tested | 4.24–4.27 |
+| Real wiring beats shuffles that keep the KC-type pattern | Not in either male CNS hemisphere (p = 0.059, 0.33) | 4.28 |
 | Original hemibrain effect (+0.17 punished, binary labels) beats random wirings | Failed (p = 0.53); random wirings vary much more at that learning rate | 4.26 |
 
 ## Reproduce
@@ -59,12 +61,14 @@ python3.13 fetch_kc_mbon.py && python3.13 fetch_pn_kc.py && python3.13 fetch_dan
 # Male CNS v1.0 wiring (neuPrint) -> malecns/<side>/
 python3.13 fetch_malecns.py && python3.13 fetch_malecns2.py
 
-# Headline placebo tests (REPORT 4.24-4.27), then the figure above
+# Headline placebo tests (REPORT 4.24-4.28), then the figure above
 python3.13 placebo7_malecns.py --side left  --seed_start 6000
 python3.13 placebo7_malecns.py --side right --seed_start 6100
 python3.13 placebo7_malecns.py --dataset hemibrain --seed_start 6200
 python3.13 placebo7_malecns.py --dataset hemibrain --labels binary --eta 0.1 --rho 0.01 --seed_start 6300
 python3.13 placebo7_malecns.py --side left --stat own --n_seeds 60 --seed_start 6400
+python3.13 placebo7_malecns.py --side left  --stat own --placebo celltype --n_seeds 60 --seed_start 6500
+python3.13 placebo7_malecns.py --side right --stat own --placebo celltype --n_seeds 60 --seed_start 6600
 python3.13 plot_placebo.py
 ```
 
