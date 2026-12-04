@@ -1,5 +1,7 @@
+# Python 3.13 (3.10+ required; neuprint-python fails on 3.9)
 torch
 numpy
 pandas
 matplotlib
 neuprint-python==0.6.3
+pyarrow  # only for fetch_flywire.py (reads the FlyWire .feather file)
