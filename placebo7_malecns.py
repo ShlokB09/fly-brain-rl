@@ -84,6 +84,31 @@ before any run with --stat own):
   Reported, no test: auc_nonodor; the placebo spread; and, for comparison, the
     real wiring's rank among the placebos. Committed either way.
 
+Cell-type-preserving placebo, male CNS (stated 2026-12-04, after 4.27 and before
+any run with --placebo celltype):
+  Why: 4.24 and 4.27 show the male CNS wiring is worse on punished visual cues than
+  random wirings that keep only each neuron's number of connections. That random
+  wiring destroys the known cell-type pattern (visual KCs, mostly KCg-d and KCab-p,
+  send most of their output to MBON27/19/33/35; Li 2020, Rubin & Aso 2024). This
+  asks whether the effect needs anything BEYOND that pattern.
+  Placebo wirings: the same degree-preserving swaps, but only between two
+  connections whose KCs belong to the same group, group = KC type x channel
+  (visual or not). Every KC keeps its number of connections, and every group keeps
+  exactly how many connections it sends to each MBON; only which cell in the group
+  connects to which MBON is randomized. Single-cell types cannot swap and stay as
+  they are. Placebo seeds 910000-910099.
+    python3.13 placebo7_malecns.py --side left  --stat own --placebo celltype --n_seeds 60 --seed_start 6500
+    python3.13 placebo7_malecns.py --side right --stat own --placebo celltype --n_seeds 60 --seed_start 6600
+  Statistic and test as in 4.27 (own mean score, two-sided p around the placebo
+  median, 101 wirings).
+  PRIMARY, for EACH hemisphere: auc_nonodor_bad, p < 0.05.
+    Fail in both (expected by Claude): the punished-cue deficit is explained by the
+    cell-type pattern; the claim is "known anatomy, shown to change learning in this
+    model", not cell-level wiring.
+    Pass in either: there is structure below the type level that matters.
+  Reported, no test: auc_nonodor_good, auc_nonodor; the share of real connections
+    each placebo wiring keeps. Committed either way.
+
 Smoke test: python3.13 placebo7_malecns.py --side left --seed_start 6000 --check
 Needs malecns/<side>/ from fetch_malecns.py and fetch_malecns2.py.
 """
@@ -121,7 +146,9 @@ if __name__ == "__main__":
     pre.add_argument("--labels", choices=["graded", "binary"], default="graded")
     pre.add_argument("--eta", type=float, default=DEFAULT_ETA)
     pre.add_argument("--rho", type=float, default=DEFAULT_RHO)
+    pre.add_argument("--placebo", choices=["degree", "celltype"], default="degree")
     a0 = pre.parse_known_args()[0]
+    os.environ["FLY7_PLACEBO"] = a0.placebo
     os.environ["FLY7_GRADED"] = "1" if a0.labels == "graded" else "0"
     os.environ["FLY7_ETA"], os.environ["FLY7_RHO"] = str(a0.eta), str(a0.rho)
     if a0.dataset == "hemibrain":
@@ -143,6 +170,49 @@ INIT = (True, "punish", os.environ["FLY7_GRADED"] == "1",                     # 
 SETTINGS = (0.0, float(os.environ["FLY7_ETA"]), float(os.environ["FLY7_RHO"]), "indegree")  # overlap, eta, rho, norm
 
 
+_GROUPS = None
+
+
+def group_shuffle(M, groups, rng, swaps_per_edge=10):
+    """fb.degree_preserving_shuffle, but a swap (a->b, c->d) -> (a->d, c->b) is only
+    made when KCs a and c are in the same group. Keeps every KC's degree and every
+    group's number of connections to each MBON."""
+    M = M.astype(bool).copy()
+    kc, mb = np.nonzero(M)
+    by_group = {}
+    for e, k in enumerate(kc):
+        by_group.setdefault(groups[k], []).append(e)
+    pools = [np.array(v) for v in by_group.values() if len(np.unique(kc[v])) > 1]
+    sizes = np.array([len(v) for v in pools], float)
+    pick = rng.choice(len(pools), size=swaps_per_edge * len(kc), p=sizes / sizes.sum())
+    for g in pick:
+        i, j = rng.choice(pools[g], 2)
+        a, b, c, d = kc[i], mb[i], kc[j], mb[j]
+        if b == d or a == c or M[a, d] or M[c, b]:
+            continue
+        M[a, b] = M[c, d] = False
+        M[a, d] = M[c, b] = True
+        mb[i], mb[j] = d, b
+    return M.astype(np.float32)
+
+
+def kc_groups():
+    """KC type x channel (visual or not), one label per KC row of the model's M."""
+    global _GROUPS
+    if _GROUPS is None:
+        d = np.load(os.path.join(os.environ["FLY7_DATA_DIR"], "kc_mbon_adjacency.npz"), allow_pickle=True)
+        types = d["kc_types"].astype(str)
+        assert len(types) == f6._DATA["M"].shape[0]
+        _GROUPS = np.array([f"{t}|{'vis' if v else 'odor'}" for t, v in zip(types, f6._DATA["visual"])])
+    return _GROUPS
+
+
+def make_placebo(real, k):
+    if os.environ.get("FLY7_PLACEBO", "degree") == "celltype":
+        return group_shuffle(real, kc_groups(), np.random.default_rng(910000 + k))
+    return fb.degree_preserving_shuffle(real, np.random.default_rng(PLACEBO_SEED + k))
+
+
 def one(job):
     """wiring = -1 for the real connectome, k >= 0 for placebo wiring k.
     Returns this wiring's run and a fresh-shuffle run on the same seed."""
@@ -150,7 +220,7 @@ def one(job):
     D = f6._DATA
     real = D["M"]
     if wiring >= 0:
-        D["M"] = fb.degree_preserving_shuffle(real, np.random.default_rng(PLACEBO_SEED + wiring))
+        D["M"] = make_placebo(real, wiring)
     try:
         a = f6.run_one((seed, "connectome", trials, 20, SETTINGS))      # uses D["M"] as is
         b = None if own else f6.run_one((seed, "degree_shuffle", trials, 20, SETTINGS))  # fresh shuffle of D["M"]
@@ -171,6 +241,8 @@ def main():
     parser.add_argument("--n_placebo", type=int, default=N_PLACEBO)
     parser.add_argument("--n_seeds", type=int, default=N_SEEDS)
     parser.add_argument("--seed_start", type=int, required=True)
+    parser.add_argument("--placebo", choices=["degree", "celltype"], default="degree",
+                        help="degree: random wiring, same degrees (4.24-4.27); celltype: shuffle only within KC type x channel")
     parser.add_argument("--stat", choices=["diff", "own"], default="diff",
                         help="diff: wiring minus fresh shuffle (4.24-4.26); own: the wiring's own score (no fresh shuffles)")
     parser.add_argument("--check", action="store_true")
@@ -186,6 +258,17 @@ def main():
           f"eta {SETTINGS[1]}, rho {SETTINGS[2]}, {args.labels} labels, clean inputs")
     own = args.stat == "own"
     print("Statistic: " + ("each wiring's own mean score" if own else "mean (wiring - fresh shuffle)"))
+    if args.placebo == "celltype":
+        f6.init_worker(*INIT)
+        real = f6._DATA["M"].astype(bool)
+        g = kc_groups()
+        print(f"Placebo: shuffle within {len(set(g))} groups (KC type x channel)")
+        kept = [(make_placebo(real, k).astype(bool) & real).sum() / real.sum() for k in range(min(n_plac, 5))]
+        print(f"  share of real connections kept by placebo wirings 0-{len(kept) - 1}: "
+              + ", ".join(f"{x:.2f}" for x in kept))
+        deg = [(fb.degree_preserving_shuffle(real, np.random.default_rng(PLACEBO_SEED + k)).astype(bool) & real).sum()
+               / real.sum() for k in range(2)]
+        print(f"  (degree-only random wirings keep {deg[0]:.2f}, {deg[1]:.2f})")
     jobs = [(w, s, trials, own) for w in range(-1, n_plac) for s in seeds]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers, initializer=f6.init_worker, initargs=INIT) as ex:
@@ -234,6 +317,7 @@ def main():
     tag += "" if (args.eta, args.rho) == (DEFAULT_ETA, DEFAULT_RHO) else f"_eta{args.eta}_rho{args.rho}"
     tag += "" if (n_plac, n_seeds) == (N_PLACEBO, N_SEEDS) or args.check else f"_{n_plac}x{n_seeds}"
     tag += "_own" if own else ""
+    tag += "_celltype" if args.placebo == "celltype" else ""
     out = f"placebo7_{tag}_seeds{seeds.start}-{seeds.stop - 1}{suffix}.csv"
     df.to_csv(os.path.join(HERE, out), index=False)
     print(f"\nSaved {out}")
