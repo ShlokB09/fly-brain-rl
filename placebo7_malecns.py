@@ -61,6 +61,29 @@ before any run with --labels binary):
     Fail: even the project's largest effect is within what a random fixed wiring shows.
   SECONDARY: auc_nonodor_good, connectome LOWER. Committed either way.
 
+Male CNS LEFT, more seeds, own-score statistic (stated 2026-12-04, after 4.26 and
+before any run with --stat own):
+  Why: 4.24 gave the left hemisphere p = 0.21 on 20 seeds. Section 4.26 found that the
+  "wiring minus fresh shuffle" statistic adds noise, because every placebo wiring is
+  compared with fresh shuffles of ITSELF. Re-ranked by each wiring's own score
+  (exploratory), the left hemisphere was at p = 0.050. This repeats the left
+  hemisphere with the better statistic and 3 times the seeds, on fresh seeds.
+    python3.13 placebo7_malecns.py --side left --stat own --n_seeds 60 --seed_start 6400
+  Same 100 placebo wirings (seeds 900000-900099), 4.22 settings (graded MB-only
+  labels, eta 0.003, rho 0.1, clean inputs), task seeds 6400-6459. No fresh shuffles
+  are run: every wiring sees exactly the same 60 tasks.
+  Statistic: each wiring's mean auc_nonodor_bad over the 60 seeds.
+  PRIMARY: empirical two-sided p = (1 + number of placebo wirings at least as far
+    from the placebo median as the connectome) / 101, p < 0.05, connectome BELOW
+    the median.
+    Pass: the left hemisphere's punished-cue deficit is beyond random wiring, so the
+    male CNS shows it in both hemispheres.
+    Fail: only the male CNS right hemisphere (1 of 4 hemisphere tests) is beyond
+    random wiring.
+  SECONDARY: the same on auc_nonodor_good, connectome ABOVE the median.
+  Reported, no test: auc_nonodor; the placebo spread; and, for comparison, the
+    real wiring's rank among the placebos. Committed either way.
+
 Smoke test: python3.13 placebo7_malecns.py --side left --seed_start 6000 --check
 Needs malecns/<side>/ from fetch_malecns.py and fetch_malecns2.py.
 """
@@ -123,19 +146,19 @@ SETTINGS = (0.0, float(os.environ["FLY7_ETA"]), float(os.environ["FLY7_RHO"]), "
 def one(job):
     """wiring = -1 for the real connectome, k >= 0 for placebo wiring k.
     Returns this wiring's run and a fresh-shuffle run on the same seed."""
-    wiring, seed, trials = job
+    wiring, seed, trials, own = job
     D = f6._DATA
     real = D["M"]
     if wiring >= 0:
         D["M"] = fb.degree_preserving_shuffle(real, np.random.default_rng(PLACEBO_SEED + wiring))
     try:
         a = f6.run_one((seed, "connectome", trials, 20, SETTINGS))      # uses D["M"] as is
-        b = f6.run_one((seed, "degree_shuffle", trials, 20, SETTINGS))  # fresh shuffle of D["M"]
+        b = None if own else f6.run_one((seed, "degree_shuffle", trials, 20, SETTINGS))  # fresh shuffle of D["M"]
     finally:
         D["M"] = real
     return {"wiring": wiring, "seed": seed,
             **{f"{m}_w": a[m] for m in ["auc_nonodor_bad", "auc_nonodor_good", "auc_nonodor"]},
-            **{f"{m}_s": b[m] for m in ["auc_nonodor_bad", "auc_nonodor_good", "auc_nonodor"]}}
+            **({} if own else {f"{m}_s": b[m] for m in ["auc_nonodor_bad", "auc_nonodor_good", "auc_nonodor"]})}
 
 
 def main():
@@ -148,6 +171,8 @@ def main():
     parser.add_argument("--n_placebo", type=int, default=N_PLACEBO)
     parser.add_argument("--n_seeds", type=int, default=N_SEEDS)
     parser.add_argument("--seed_start", type=int, required=True)
+    parser.add_argument("--stat", choices=["diff", "own"], default="diff",
+                        help="diff: wiring minus fresh shuffle (4.24-4.26); own: the wiring's own score (no fresh shuffles)")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     args = parser.parse_args()
@@ -159,7 +184,9 @@ def main():
              if args.dataset == "hemibrain" else f"MALE CNS {args.side}")
     print(f"{where}: real wiring + {n_plac} placebo wirings, seeds {seeds.start}-{seeds.stop - 1}, "
           f"eta {SETTINGS[1]}, rho {SETTINGS[2]}, {args.labels} labels, clean inputs")
-    jobs = [(w, s, trials) for w in range(-1, n_plac) for s in seeds]
+    own = args.stat == "own"
+    print("Statistic: " + ("each wiring's own mean score" if own else "mean (wiring - fresh shuffle)"))
+    jobs = [(w, s, trials, own) for w in range(-1, n_plac) for s in seeds]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers, initializer=f6.init_worker, initargs=INIT) as ex:
         futs = [ex.submit(one, j) for j in jobs]
@@ -171,6 +198,20 @@ def main():
     rng = np.random.default_rng(0)
 
     for m, label in [("auc_nonodor_bad", "PRIMARY"), ("auc_nonodor_good", "SECONDARY"), ("auc_nonodor", "reported")]:
+        if own:
+            v = df[f"{m}_w"].groupby(df.wiring).mean()
+            real, plac = v.loc[-1], v.drop(-1).to_numpy()
+            med = np.median(plac)
+            n_ext = int((np.abs(plac - med) >= abs(real - med)).sum())
+            print(f"\n{label}: {m}, each wiring's mean over {n_seeds} seeds")
+            print(f"  real connectome     {real:.3f}  ({'below' if real < med else 'above'} the placebo median)")
+            print(f"  placebo wirings     median {med:.3f}, SD {plac.std():.3f}, "
+                  f"2.5-97.5%: {np.percentile(plac, 2.5):.3f} to {np.percentile(plac, 97.5):.3f}, "
+                  f"min {plac.min():.3f}, max {plac.max():.3f}")
+            print(f"  placebo wirings below the connectome: {(plac < real).sum()}, above: {(plac > real).sum()}")
+            print(f"  empirical two-sided p = {(1 + n_ext) / (len(plac) + 1):.3f}  "
+                  f"({n_ext} of {len(plac)} placebos at least as far from the median)")
+            continue
         d = (df[f"{m}_w"] - df[f"{m}_s"]).groupby(df.wiring).mean()
         real, plac = d.loc[-1], d.drop(-1).to_numpy()
         p = (1 + (np.abs(plac) >= abs(real)).sum()) / (len(plac) + 1)
@@ -192,6 +233,7 @@ def main():
     tag += "" if args.labels == "graded" else "_binary"
     tag += "" if (args.eta, args.rho) == (DEFAULT_ETA, DEFAULT_RHO) else f"_eta{args.eta}_rho{args.rho}"
     tag += "" if (n_plac, n_seeds) == (N_PLACEBO, N_SEEDS) or args.check else f"_{n_plac}x{n_seeds}"
+    tag += "_own" if own else ""
     out = f"placebo7_{tag}_seeds{seeds.start}-{seeds.stop - 1}{suffix}.csv"
     df.to_csv(os.path.join(HERE, out), index=False)
     print(f"\nSaved {out}")
