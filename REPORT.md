@@ -18,7 +18,7 @@ We asked whether a learning network wired like the fruit fly's mushroom body lea
 
 **Placebo tests (Sections 4.24–4.28), which change the answer.** The paired comparison used throughout turned out to be too lenient: about a third of 100 *random* fixed wirings also "pass" it, because any one fixed wiring differs from an average shuffle. Compared directly with those 100 random wirings, the punished-cue deficit stands out in both male CNS hemispheres (right p = 0.010; left p = 0.030 on a second, cleaner test with 60 seeds) but not in the hemibrain, under either labeling (p = 0.16 and 0.53), nor in a third fly, FlyWire (p = 0.069 and 0.70, Section 4.29). Giving the male CNS FlyWire's dopamine label for MBON33 weakens the effect by about a third: the right hemisphere still passes (p = 0.010), the left no longer does (p = 0.11, Section 4.30). The matching gain on rewarded cues is not beyond random wiring anywhere. And when the random wirings keep the cell-type pattern, shuffling only which cell within a KC type connects where, the real wiring no longer stands out (p = 0.059 and 0.33): about 80–90% of the deficit is already there at the type level.
 
-**Bottom line.** In this model, the known routing of visual KCs onto a few output neurons (MBON27, 19, 33, 35; Li et al., 2020; Rubin & Aso, 2024), together with those neurons' measured dopamine inputs, makes punished visual cues harder to learn than a random wiring with the same degrees would, in both hemispheres of one fly (male) but not in two others (the hemibrain and FlyWire, both female). Which individual cell connects where adds nothing detectable. The deficit runs through one output neuron: removing MBON27, the reward-side neuron with the most visual-KC input, removes it in both male hemispheres (found by a search, then confirmed by a stated test on fresh seeds; Sections 4.32–4.33). The anatomy itself replicates in five hemispheres from three connectomes. This is one model, with a learning rule and output scheme chosen by us, and it has not been compared with real fly behavior.
+**Bottom line.** In this model, the known routing of visual KCs onto a few output neurons (MBON27, 19, 33, 35; Li et al., 2020; Rubin & Aso, 2024), together with those neurons' measured dopamine inputs, makes punished visual cues harder to learn than a random wiring with the same degrees would, in both hemispheres of one fly (male) but not in two others (the hemibrain and FlyWire, both female). Which individual cell connects where adds nothing detectable. The deficit runs through one output neuron: removing MBON27, the reward-side neuron with the most visual-KC input, removes it in both male hemispheres (found by a search, then confirmed by a stated test on fresh seeds; Sections 4.32–4.33). The anatomy itself replicates in five hemispheres from three connectomes. This is one model, with a learning rule and output scheme chosen by us. Compared with real flies (Vogt et al., 2014; Section 4.36), it routes rewarded visual memory through γ Kenyon cells as flies do, but routes punished visual memory mainly through α/β Kenyon cells, which flies do not need. So the punished-cue result sits in the part of the model that fly behavior contradicts, unless the fly α/β line misses the KCαβp cells.
 
 <details>
 <summary><i>How this section is built</i></summary>
@@ -956,6 +956,32 @@ For comparison, intact: hemibrain 0.019 below the median (4.25 re-ranked, 20 see
 
 *Data: `placebo7_hemibrain_mbon27syn5_100x60_own_seeds7700-7759.csv`, `placebo7_malecns_right_mbon27syn2_100x60_own_seeds7800-7859.csv`.*
 
+### 4.36 Comparison with fly behavior: silencing Kenyon cell groups (`silence7_vogt.py`, seeds 8000–8499)
+
+**The fly data.** Vogt et al. (2014) trained flies to link a color (blue or green) with sugar or with shock, then blocked the output of Kenyon cell groups with *shibire*. Silencing γ KCs (MB009B) impaired both sugar and shock color memory. Silencing α/β KCs (MB008B) did not significantly impair either, "although MB008B-GAL4/UAS-shi^ts1^ flies showed a tendency toward impairment". Silencing α′/β′ KCs (MB186B) did not impair color memory, but did impair shock odor memory (with c305a; their Fig 6B). The flies were mixed males and females.
+
+**Stated before the run** (in the script, commit c3516cb). The model is trained as in 4.27 (real wiring, graded mushroom-body-only labels, eta 0.003, rho 0.1, 2,000 trials). One KC group is then silenced at test: those KCs send nothing to the MBONs, with the same divisor as before, so the rest is not rescaled. Memory strength for a cue is the change in approach drive from before to after training, signed so that learning in the right direction is positive, with the same KCs silenced before and after. Retained = silenced / intact, averaged over 100 seeds. Impaired = retained ≤ 0.50; spared ≥ 0.75; in between = unclear (counts as a failure). PRIMARY, male CNS, both hemispheres, rewarded and punished visual cues (12 checks): γ impaired, α/β spared, α′/β′ spared. The model matches only if all 12 pass. Hemibrain and FlyWire are secondary. Sugar memory is not compared with shock memory: their strength in flies depends on the sugar dose and shock voltage, which the model has no counterpart for. **Prediction before the run: Shlok, "silencing α/β will hurt visual learning" (α/β visual KCs help interpret visual input). Claude made no clean prediction: a 3-seed smoke test had already hinted that punished visual memory sits in KCαβp.**
+
+| Retained (95% CI) | Male L | Male R | Hemibrain | FlyWire L | FlyWire R | Flies |
+|---|---|---|---|---|---|---|
+| γ silenced, rewarded visual | 0.09 | 0.04 | 0.14 | 0.07 | 0.14 | impaired |
+| γ silenced, punished visual | **0.67** (0.61–0.72) | **0.75** (0.67–0.83) | **0.55** | **0.64** | **0.63** | impaired |
+| α/β silenced, rewarded visual | 0.91 | 0.96 | 0.86 | 0.93 | 0.90 | spared |
+| α/β silenced, punished visual | **0.33** (0.28–0.39) | **0.25** (0.17–0.33) | **0.45** | **0.37** | **0.37** | spared |
+| α′/β′ silenced, rewarded / punished visual | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 0.96 / 0.99 | spared |
+| α′/β′ silenced, punished odor (secondary) | 0.70 | 0.77 | 0.92 | 0.99 | 0.98 | impaired |
+| Visual checks matching flies | 4 / 6 | 4 / 6 | 4 / 6 | 4 / 6 | 4 / 6 | |
+
+Bold = mismatch with flies. All silenced-all-KCs controls gave 0.00, as they must.
+
+- **The stated test failed, in the same way in all five hemispheres.** Rewarded visual memory matches the flies: it lives almost entirely in γ KCs (KCγd), and silencing α/β or α′/β′ leaves it intact. **Punished visual memory does not match**: in the model it leans on the α/β visual KCs (KCαβp, about a third of the visual KCs). Silencing them removes 55–75% of it, and silencing γ removes only 25–45%. Flies show the opposite pattern: γ needed, α/β not.
+- **Shlok's prediction was right for punished cues and wrong for rewarded cues.** His stated reason (α/β KCs read visual input) fits the model's inputs, which give KCαβp visual drive (Li et al., 2020), but has not been checked against the male CNS input data.
+- **Why it matters for the main claim.** The deficit that beats random wiring (4.27, 4.33) is on *punished* visual cues, and punished visual memory is exactly where the model departs from fly behavior. So the main result rests on the part of the model that the one available behavioral test contradicts.
+- **Caveats on the comparison.** (1) It is not clear that MB008B labels KCαβp. Montague & Baker (2016; ref 17) describe it as "expressed throughout the α/β lobes", and the αβp-specific line is MB371 (Li et al., 2020). If MB008B misses KCαβp, the fly result says nothing about them and the mismatch could disappear. This needs the MB008B expression data. (2) MB008B showed a trend toward impairment, so "spared" in flies is "not significantly impaired" in about 10–23 groups. (3) The cut-offs 0.50 and 0.75 are ours; the flies' γ block did not abolish memory either. (4) The flies' colors are not the model's random visual cues, and the flies were mixed sexes.
+- **What it does not test.** No fly has random wiring, so behavior cannot test "real wiring vs random wiring". This checks whether the model routes visual memory the way flies do.
+
+*Data: `silence7_vogt_malecns_left_seeds8000-8099.csv`, `silence7_vogt_malecns_right_seeds8100-8199.csv`, `silence7_vogt_hemibrain_seeds8200-8299.csv`, `silence7_vogt_flywire_left_seeds8300-8399.csv`, `silence7_vogt_flywire_right_seeds8400-8499.csv`.*
+
 ### 4.7 What the evidence supports
 
 | Claim | Evidence | Status |
@@ -970,7 +996,7 @@ For comparison, intact: hemibrain 0.019 below the median (4.25 re-ranked, 20 see
 | With data-based dopamine labels, the real wiring tilts visual learning toward reward, in another fly | Male CNS (male, Janelia), each hemisphere's own wiring and mushroom-body-only dopamine shares, settings not re-tuned, stated in advance, 200 fresh seeds per side: punished cues −0.080 and −0.203, rewarded +0.039 and +0.080, all p < 0.001 (Section 4.22). Visual-KC routing onto MBON27/19/33/35 also replicates in FlyWire (both hemispheres) | **Replicated in 2 of 2 new hemispheres, and survives separate tuning of each wiring** (punished −0.070 / −0.186, rewarded +0.026 / +0.075, Section 4.23). **But a placebo with 100 random fixed wirings (Section 4.24) failed the stated test: the right hemisphere stands out (p = 0.010), the left does not (p = 0.21).** The hemibrain placebo also failed, at data-based labels (p = 0.16, Section 4.25) and at the original binary labels (p = 0.53, Section 4.26). With more seeds and each wiring's own score as the statistic, the male CNS left hemisphere also passes on punished cues (p = 0.030), but not on rewarded cues (p = 0.47) (Section 4.27). A placebo that keeps the cell-type pattern (shuffling only within KC types) is not beaten in either hemisphere (p = 0.059 left, 0.33 right, Section 4.28). FlyWire (a third fly, at ≥ 2 synapses) fails in both hemispheres (p = 0.069, 0.70; Section 4.29). With MBON33 given FlyWire's dopamine share, the male CNS right still passes (p = 0.010) but the left does not (p = 0.11; Section 4.30). Removing MBON02 from the left (the right has none) enlarges its deficit only modestly (0.099 → 0.132 below the random median; Section 4.31). Removing MBON27 instead removes the deficit in both hemispheres (search 4.32, stated confirmation 4.33). Status: **a punished-cue deficit beyond random wiring in both male CNS hemispheres only (2 of 5 hemispheres), explained by the known cell-type routing rather than cell-level wiring; not in the hemibrain; the rewarded-cue gain is not beyond random wiring anywhere** |
 | Which KCs connect makes any difference, when KCs differ (gradient descent) | Connectome slower on non-odor cues in pilot and two stated runs (by 650, 590 and 368 episodes); both stated tests p ≈ 0.06 (Section 4.11) | Suggestive, not established |
 | Sparsity changes final performance, generalization or reversal | No consistent effect after correction | Not supported |
-| The model learns like a fly | No fly data compared | Untested |
+| The model learns like a fly | Silencing KC groups after training (Section 4.36) vs Vogt et al. (2014): rewarded visual memory needs γ KCs and not α/β or α′/β′, as in flies; punished visual memory leans on α/β (KCαβp) and only partly on γ, the opposite of flies. 4 of 6 checks in all five hemispheres | **Partly: matches for rewarded visual cues, not for punished visual cues** (the cues where the main result lies). Depends on whether the fly α/β line covers KCαβp |
 
 ---
 
@@ -982,7 +1008,7 @@ For comparison, intact: hemibrain 0.019 below the median (4.25 re-ranked, 20 see
 4. **One brain, partial coverage.** The hemibrain is one fly. Its volume cuts off parts of some neurons; MBONs with fewer than 10 KC inputs were dropped (71 → 50 neurons), and the MBON08 type does not appear in the data. The 3-synapse threshold is a choice; results were not checked at other thresholds.
 5. **Learning rate chosen for speed.** The lr was tuned on the same metric that was then tested (on different seeds). A different tuning metric could pick a different lr for some conditions.
 6. **Not all numbers are saved.** Fly_Brain3 and Fly_Brain4 results were read from console output; only the lr_check runs are saved as CSV files.
-7. **No behavioral comparison.** Nothing here is compared with real fly learning data, so nothing here says the model is "fly-like".
+7. **One behavioral comparison, partly failed.** The only comparison with fly behavior (Section 4.36, Vogt et al., 2014) matches for rewarded visual memory and fails for punished visual memory.
 8. **Small effect relative to variation.** The paired effect size is moderate (d ≈ 0.7), and seed-to-seed variation is large (SD 280 to 470 episodes).
 9. **Unnormalized MBON activity.** MBON activity is a raw sum over connected KCs, so denser wiring means more active MBONs. Most of the sparse advantage depends on this choice (Section 4.10). The later connectome-vs-shuffle result (Sections 4.12–4.14) does not.
 
@@ -1108,6 +1134,7 @@ Verified against PubMed.
 14. Schlegel P, Yin Y, Bates AS, et al. Whole-brain annotation and multi-connectome cell typing of *Drosophila*. *Nature.* 2024;634(8032):139–152. [doi:10.1038/s41586-024-07686-5](https://doi.org/10.1038/s41586-024-07686-5). Data: github.com/flyconnectome/flywire_annotations.
 15. Berg S, Beckett IR, Costa M, Schlegel P, et al. Sexual dimorphism in the complete connectome of the *Drosophila* male central nervous system. *bioRxiv* [preprint, **not peer-reviewed**]. Posted 2025 Oct 30. [doi:10.1101/2025.10.09.680999](https://doi.org/10.1101/2025.10.09.680999). PubMed 41279223. Data: male CNS v1.0, Janelia (neuPrint dataset male-cns:v1.0).
 16. Vogt K, Schnaitmann C, Dylla KV, Knapek S, Aso Y, Rubin GM, Tanimoto H. Shared mushroom body circuits underlie visual and olfactory memories in *Drosophila*. *eLife.* 2014;3:e02395. [doi:10.7554/eLife.02395](https://doi.org/10.7554/eLife.02395).
+17. Montague SA, Baker BS. Memory elicited by courtship conditioning requires mushroom body neuronal subsets similar to those utilized in appetitive memory. *PLoS One.* 2016;11(10):e0164516. [doi:10.1371/journal.pone.0164516](https://doi.org/10.1371/journal.pone.0164516).
 
 References 8–12 are taken from `LITREVIEW.md`, which has the full list. References 13–15 were added with Section 4.22 and have not yet been checked in full against PubMed (authors and page ranges to confirm).
 
@@ -1173,6 +1200,11 @@ python3.13 placebo7_malecns.py --side right --drop_mbon MBON27 --stat own --n_se
 python3.13 placebo7_malecns.py --side left  --drop_mbon MBON27 --stat own --n_seeds 60 --seed_start 7600     # Section 4.33
 python3.13 placebo7_malecns.py --dataset hemibrain --mbon27_min_syn 5 --stat own --n_seeds 60 --seed_start 7700     # Section 4.35
 python3.13 placebo7_malecns.py --side right --mbon27_min_syn 2 --stat own --n_seeds 60 --seed_start 7800     # Section 4.35
+python3.13 silence7_vogt.py --dataset malecns --side left --seed_start 8000     # Section 4.36
+python3.13 silence7_vogt.py --dataset malecns --side right --seed_start 8100     # Section 4.36
+python3.13 silence7_vogt.py --dataset hemibrain --seed_start 8200     # Section 4.36
+python3.13 silence7_vogt.py --dataset flywire --side left --seed_start 8300     # Section 4.36
+python3.13 silence7_vogt.py --dataset flywire --side right --seed_start 8400     # Section 4.36
 ```
 
 Note: grid 1 was run before `lr_check.py` gained the `--test_start` option, so its file is named `lr_check_results.csv` rather than `lr_check_results_test0.csv`.

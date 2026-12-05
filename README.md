@@ -2,7 +2,7 @@
 
 A computational study of the *Drosophila* mushroom body, the brain region where flies learn which odors and colors predict reward or punishment. I built learning models whose Kenyon cell (KC) → mushroom body output neuron (MBON) connections come from electron-microscopy connectomes, then compared the real wiring with controls that differ **only** in the wiring.
 
-**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.35). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
+**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.36). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
 
 ## Headline result
 
@@ -33,7 +33,7 @@ The deficit beats random wiring in **2 of 5 hemispheres, both in the one male fl
 
 ![Real wiring vs 100 random wirings](figures/placebo_punished_visual.png)
 
-**Conclusion:** in this model, the male CNS wiring makes punished visual cues harder to learn than almost any random wiring with the same number of connections per neuron, in both hemispheres. That comes from the known cell-type routing of visual KCs (shuffling within KC types removes it, REPORT 4.28), not from cell-level wiring. Caveats: it is one fly (the hemibrain and FlyWire do not show it), the left hemisphere needed a second test with a cleaner statistic to pass, and the plot above shows the earlier statistic. Nothing here is compared with real fly behavior.
+**Conclusion:** in this model, the male CNS wiring makes punished visual cues harder to learn than almost any random wiring with the same number of connections per neuron, in both hemispheres. That comes from the known cell-type routing of visual KCs (shuffling within KC types removes it, REPORT 4.28), not from cell-level wiring. Caveats: it is one fly (the hemibrain and FlyWire do not show it), the left hemisphere needed a second test with a cleaner statistic to pass, and the plot above shows the earlier statistic. The one comparison with fly behavior (KC silencing, Vogt et al. 2014; REPORT 4.36) matches for rewarded visual memory but not for punished visual memory, the cues this result is about.
 
 ## Nulls and reversals (read these first)
 
@@ -53,6 +53,7 @@ The deficit beats random wiring in **2 of 5 hemispheres, both in the one male fl
 | The right hemisphere's missing MBON02 explains why it stands out | Not mainly: removing MBON02 from the left closes only about a fifth of the left–right gap | 4.31 |
 | Which output neuron carries the deficit | MBON27 (reward side, most visual-KC input): removing it puts both male hemispheres back in the random range (search, then stated test on fresh seeds) | 4.32–4.33 |
 | MBON27 matters because its input is mostly visual | No: diluting it with odor inputs leaves the male deficit intact, and making the hemibrain's MBON27 male-like does not create one | 4.34–4.35 |
+| The model matches fly KC-silencing data (Vogt et al., 2014) | Rewarded visual memory needs γ KCs, as in flies; punished visual memory leans on α/β KCs (KCαβp), which flies do not need. 4 of 6 checks in all five hemispheres | 4.36 |
 | Original hemibrain effect (+0.17 punished, binary labels) beats random wirings | Failed (p = 0.53); random wirings vary much more at that learning rate | 4.26 |
 
 ## Reproduce
@@ -81,6 +82,8 @@ python3.13 placebo7_malecns.py --dataset flywire --side right --min_syn 2 --stat
 python3.13 placebo7_malecns.py --side left  --mbon33_share 0.30 --stat own --n_seeds 60 --seed_start 7100
 python3.13 placebo7_malecns.py --side right --mbon33_share 0.27 --stat own --n_seeds 60 --seed_start 7200
 python3.13 placebo7_malecns.py --side left --drop_mbon MBON02 --stat own --n_seeds 60 --seed_start 7300
+python3.13 silence7_vogt.py --dataset malecns --side left --seed_start 8000    # fly-behavior check, 4.36
+python3.13 silence7_vogt.py --dataset malecns --side right --seed_start 8100
 python3.13 plot_placebo.py
 ```
 
