@@ -891,7 +891,7 @@ Secondary (rewarded cues): left +0.061, p = 0.129; right +0.056, p = 0.297. All 
 | Removed | Real, punished cues | Gap to random median | Share of gap closed |
 |---|---|---|---|
 | nothing | 0.690 | 0.238 | — |
-| **MBON27** (α′3, reward, PAM 1.0) | **0.881** | **0.028** | **88%** |
+| **MBON27** (γ5d, reward, PAM 1.0) | **0.881** | **0.028** | **88%** |
 | MBON13 / MBON14 / MBON15 | 0.71–0.73 | 0.18 | 23–26% |
 | MBON33 | 0.640 | 0.306 | −29% (wider) |
 | MBON35 / MBON10 | 0.54–0.56 | 0.33 | −40% (wider) |
@@ -916,10 +916,28 @@ Secondary (rewarded cues): left +0.061, p = 0.129; right +0.056, p = 0.297. All 
 | Right / left, all non-odor (no test) | 0.919 / 0.938 | 0.903 / 0.937 | | 0.465 / 0.901 | |
 
 - **Confirmed in both hemispheres.** Without MBON27, the real wiring is within the random range on punished cues on both sides. On the right the gap fell from about 0.24 to 0.056; on the left it reversed sign (the real wiring is now slightly *better* than the random median on punished cues and worse on rewarded ones, neither beyond random).
-- **So, in this model, the male CNS punished-cue deficit runs through one output neuron, MBON27** (compartment α′3, reward dopamine only, the MBON with the largest share of visual-KC input: 73% right, 78% left). The left's flip suggests MBON27 also masks an opposite, smaller tilt in the rest of the wiring.
+- **So, in this model, the male CNS punished-cue deficit runs through one output neuron, MBON27** (compartment γ5d, reward dopamine only, the MBON with the largest share of visual-KC input: 73% right, 78% left). The left's flip suggests MBON27 also masks an opposite, smaller tilt in the rest of the wiring.
 - **What this does not show.** The candidate mechanism in 4.32 (rewarded-cue depression at the MBON27 hub spilling onto punished cues) is consistent with this but was not tested directly. Removing a neuron shows the effect needs it, not how it works. MBON27 is also present in the hemibrain and FlyWire, where no deficit beyond random wiring was found (4.25, 4.26, 4.29), so MBON27 alone is not enough; something about how the male CNS wires it, or labels its neighbours, is also needed. In real flies, MBON27 is reported to receive visual KC input (Li et al., 2020), but no behavioral role in visual aversive learning is established, and this model has not been compared with behavior.
 
 *Data: `placebo7_malecns_right_noMBON27_100x60_own_seeds7500-7559.csv`, `placebo7_malecns_left_noMBON27_100x60_own_seeds7600-7659.csv`.*
+
+### 4.34 Why does MBON27 matter only in the male CNS? (descriptive, no simulation)
+
+**Correction.** Sections 4.32–4.33 first described MBON27 as compartment α′3. It is **γ5d** (the hemibrain names it MBON27(γ5d)), a reward compartment at the tip of the γ lobe. All numbers are unchanged.
+
+MBON27 is present in all five hemispheres, gets reward dopamine only (PAM share 0.92–1.00), and receives almost all its visual input from KCγd. What differs is **how much of its input is visual**, as the model sees it (KC→MBON connections above the model's synapse threshold):
+
+| MBON27 | Synapse-weighted visual share (all synapses) | Model connections: visual / odor KCs | Visual share of model connections | Deficit beyond random wiring? |
+|---|---|---|---|---|
+| Male CNS left (≥ 3) | 82% | 97 / 27 | **78%** | yes (4.27) |
+| Male CNS right (≥ 3) | 81% | 93 / 35 | **73%** | yes (4.24) |
+| Hemibrain (≥ 3) | 73% | 84 / 60 | 58% | no (4.25–4.26) |
+| FlyWire left (≥ 2) | 67% | 120 / 84 | 59% | no (4.29, p = 0.069) |
+| FlyWire right (≥ 2) | 60% | 116 / 98 | 54% | no (4.29) |
+
+- **The ordering matches the outcomes.** The deficit appears only where MBON27's model input is at least about 73% visual; the three hemispheres at 54–59% do not show it. In the male CNS, MBON27 has far fewer odor-KC connections (27–35, against 60–98). This fits the hub idea of 4.32: the more MBON27 is a visual-only neuron, the more learning on rewarded visual cues at MBON27 spills onto punished visual cues, and the less odor input dilutes it.
+- **Part of this is a modeling choice, not anatomy.** The synapse-weighted shares differ less (81–82% against 60–73%) than the thresholded ones, and the share depends strongly on the threshold: at ≥ 3 synapses FlyWire's MBON27 would be 74–85% visual, and at ≥ 5 the hemibrain's would be 73%. FlyWire was run at ≥ 2 because ≥ 3 dropped MBON19 and MBON33 (4.29). So "the male MBON27 is more visual" holds in the raw synapse counts, but the size of the gap the model sees is partly set by the threshold.
+- **Five hemispheres, one variable, chosen after seeing the results.** This is a pattern, not a test. A causal test in the model: change only MBON27's odor-KC connections (remove them in the hemibrain, or add them in the male CNS) and see whether the deficit appears or disappears against random wirings.
 
 ### 4.7 What the evidence supports
 
