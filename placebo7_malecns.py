@@ -109,6 +109,36 @@ any run with --placebo celltype):
   Reported, no test: auc_nonodor_good, auc_nonodor; the share of real connections
     each placebo wiring keeps. Committed either way.
 
+FlyWire, a third fly (stated 2026-12-05, after 4.28 and before any model run on
+FlyWire data):
+  Why: the male CNS shows a type-level punished-cue deficit beyond random wiring
+  (4.24, 4.27, 4.28); the hemibrain does not (4.25, 4.26). FlyWire (female, like the
+  hemibrain) asks which way a third fly goes.
+  Threshold: FlyWire has fewer KC->MBON synapses per KC (45-49 vs hemibrain 165).
+  At the usual >= 3 synapses the model drops MBON19 and MBON33 on both sides (under
+  10 odor-KC inputs), the neurons the effect runs through. Rule, fixed before any
+  model run: use the threshold whose KC->MBON density is closest to the hemibrain's
+  17.8%. That is >= 2 synapses (left 18.2%, right 16.9%; >= 1 gives 24.1/22.7%,
+  >= 3 gives 14.1/13.0%). Applied to every connection type (PN->KC, visual->KC too).
+  Labels: graded, each side's own mushroom-body-only PAM shares (as the male CNS).
+  All other settings as 4.27 (eta 0.003, rho 0.1, clean inputs, own-score statistic).
+    python3.13 placebo7_malecns.py --dataset flywire --side left  --min_syn 2 --stat own --n_seeds 60 --seed_start 6700
+    python3.13 placebo7_malecns.py --dataset flywire --side right --min_syn 2 --stat own --n_seeds 60 --seed_start 6800
+  PRIMARY, for EACH hemisphere: auc_nonodor_bad vs 100 degree-preserving random
+    wirings, connectome below the placebo median, two-sided p < 0.05.
+    Pass in both: the deficit is beyond random wiring in a third fly (and a female
+    one), so the hemibrain is the odd one out.
+    Fail in both: FlyWire behaves like the hemibrain. Claude's prediction: fail,
+    because FlyWire's MBON33 PAM share (0.30 / 0.27) is close to the corrected
+    hemibrain value (0.285) and below the male CNS (0.39 / 0.34), which points to
+    the labels, not the sex of the fly, as what separates the datasets.
+    One of each: mixed, not replicated.
+  SECONDARY (run only if a hemisphere passes the primary): cell-type placebo on
+    that hemisphere, seeds 6900-6959 (left) / 7000-7059 (right), --placebo celltype.
+  Caveats stated in advance: a lower threshold than the other datasets; FlyWire
+  still undercounts MBON01/02; results here are weaker evidence than the male CNS.
+  Committed either way.
+
 Smoke test: python3.13 placebo7_malecns.py --side left --seed_start 6000 --check
 Needs malecns/<side>/ from fetch_malecns.py and fetch_malecns2.py.
 """
@@ -122,11 +152,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 N_PLACEBO, N_SEEDS, PLACEBO_SEED = 100, 20, 900000
 DEFAULT_ETA, DEFAULT_RHO = 0.003, 0.1         # REPORT 4.22 settings
 
-def make_data_dir(side):
-    """Copy of the male CNS files with pam_share = mushroom-body-only share (as in tune7_malecns.py)."""
+def make_data_dir(side, base="malecns"):
+    """Copy of the male CNS (or FlyWire) files with pam_share = mushroom-body-only share (as in tune7_malecns.py)."""
     import shutil
-    src = os.path.join(HERE, "malecns", side)
-    dst = os.path.join(HERE, "malecns", f"{side}_pammb")
+    src = os.path.join(HERE, base, side)
+    dst = os.path.join(HERE, base, f"{side}_pammb")
     os.makedirs(dst, exist_ok=True)
     for f in ["kc_mbon_adjacency.npz", "pn_kc_adjacency.npz", "kc_other_input.csv"]:
         shutil.copy2(os.path.join(src, f), os.path.join(dst, f))
@@ -141,7 +171,8 @@ def make_data_dir(side):
 
 if __name__ == "__main__":
     pre = argparse.ArgumentParser(add_help=False)
-    pre.add_argument("--dataset", choices=["malecns", "hemibrain"], default="malecns")
+    pre.add_argument("--dataset", choices=["malecns", "hemibrain", "flywire"], default="malecns")
+    pre.add_argument("--min_syn", type=int, default=3)
     pre.add_argument("--side", choices=["left", "right"])
     pre.add_argument("--labels", choices=["graded", "binary"], default="graded")
     pre.add_argument("--eta", type=float, default=DEFAULT_ETA)
@@ -149,6 +180,7 @@ if __name__ == "__main__":
     pre.add_argument("--placebo", choices=["degree", "celltype"], default="degree")
     a0 = pre.parse_known_args()[0]
     os.environ["FLY7_PLACEBO"] = a0.placebo
+    os.environ["FLY7_MIN_SYN"] = str(a0.min_syn)
     os.environ["FLY7_GRADED"] = "1" if a0.labels == "graded" else "0"
     os.environ["FLY7_ETA"], os.environ["FLY7_RHO"] = str(a0.eta), str(a0.rho)
     if a0.dataset == "hemibrain":
@@ -156,12 +188,15 @@ if __name__ == "__main__":
         os.environ["FLY7_PAM_OVERRIDE"] = ("MBON11=0.06 MBON33=0.285"  # REPORT 4.21 B
                                            if a0.labels == "graded" else "")  # binary: labels as in 4.12-4.16
     else:
-        assert a0.side, "--side is required for the male CNS"
-        os.environ["FLY7_DATA_DIR"] = make_data_dir(a0.side)
+        assert a0.side, "--side is required for the male CNS and FlyWire"
+        os.environ["FLY7_DATA_DIR"] = make_data_dir(a0.side, a0.dataset)
         os.environ["FLY7_PAM_OVERRIDE"] = ""
 
 import Fly_Brain5 as fb5   # noqa: E402
 fb5.HERE = os.environ["FLY7_DATA_DIR"]
+if os.environ.get("FLY7_MIN_SYN", "3") != "3":                 # synapse threshold for every connection type
+    import functools
+    fb5.load_data = functools.partial(fb5.load_data, min_synapses=int(os.environ["FLY7_MIN_SYN"]))
 import Fly_Brain4 as fb    # noqa: E402
 import Fly_Brain6 as f6    # noqa: E402
 
@@ -233,7 +268,8 @@ def one(job):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dataset", choices=["malecns", "hemibrain"], default="malecns")
+    parser.add_argument("--dataset", choices=["malecns", "hemibrain", "flywire"], default="malecns")
+    parser.add_argument("--min_syn", type=int, default=3, help="synapse threshold (default 3, as everywhere else)")
     parser.add_argument("--side", choices=["left", "right"])
     parser.add_argument("--labels", choices=["graded", "binary"], default="graded")
     parser.add_argument("--eta", type=float, default=DEFAULT_ETA)
@@ -253,7 +289,7 @@ def main():
         print("CHECK MODE: only tests that it runs; ignore the numbers.")
     seeds = range(args.seed_start, args.seed_start + n_seeds)
     where = (("HEMIBRAIN (4.21 B labels)" if args.labels == "graded" else "HEMIBRAIN (binary labels, 4.12-4.16)")
-             if args.dataset == "hemibrain" else f"MALE CNS {args.side}")
+             if args.dataset == "hemibrain" else f"{'FLYWIRE' if args.dataset == 'flywire' else 'MALE CNS'} {args.side}")
     print(f"{where}: real wiring + {n_plac} placebo wirings, seeds {seeds.start}-{seeds.stop - 1}, "
           f"eta {SETTINGS[1]}, rho {SETTINGS[2]}, {args.labels} labels, clean inputs")
     own = args.stat == "own"
@@ -269,6 +305,14 @@ def main():
         deg = [(fb.degree_preserving_shuffle(real, np.random.default_rng(PLACEBO_SEED + k)).astype(bool) & real).sum()
                / real.sum() for k in range(2)]
         print(f"  (degree-only random wirings keep {deg[0]:.2f}, {deg[1]:.2f})")
+    if args.dataset == "flywire" or args.min_syn != 3:
+        f6.init_worker(*INIT)
+        D = f6._DATA
+        print(f"  threshold >= {args.min_syn} synapses: {D['M'].shape[0]} KCs ({D['visual'].sum()} non-odor), "
+              f"{D['M'].shape[1]} MBONs, density {D['M'].mean():.3f}")
+        print("  MBON33 / MBON19 kept: "
+              + ", ".join(f"{n} (PAM {p:.2f})" for n, p in zip(D['mbon_names'], D['pam_share'])
+                          if str(n).startswith(("MBON33", "MBON19"))))
     jobs = [(w, s, trials, own) for w in range(-1, n_plac) for s in seeds]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers, initializer=f6.init_worker, initargs=INIT) as ex:
@@ -312,7 +356,8 @@ def main():
         print(f"  placebo wirings that 'pass' a paired test at p < 0.025 on these seeds: {passed} of {len(plac)}")
 
     suffix = "_check" if args.check else ""
-    tag = "hemibrain" if args.dataset == "hemibrain" else f"malecns_{args.side}"
+    tag = "hemibrain" if args.dataset == "hemibrain" else f"{args.dataset}_{args.side}"
+    tag += "" if args.min_syn == 3 else f"_syn{args.min_syn}"
     tag += "" if args.labels == "graded" else "_binary"
     tag += "" if (args.eta, args.rho) == (DEFAULT_ETA, DEFAULT_RHO) else f"_eta{args.eta}_rho{args.rho}"
     tag += "" if (n_plac, n_seeds) == (N_PLACEBO, N_SEEDS) or args.check else f"_{n_plac}x{n_seeds}"
