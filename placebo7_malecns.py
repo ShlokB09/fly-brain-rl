@@ -183,6 +183,29 @@ and before any run with --drop_mbon):
   Reported, no test: the distance itself, rewarded cues, all non-odor cues.
   Committed either way.
 
+Does MBON27 carry the male CNS deficit? (stated 2026-12-05, after the exploratory
+lesion search of REPORT 4.32 and before any run of these commands):
+  The search (lesion7_malecns.py, right, 10 random wirings x 20 seeds 7400-7419)
+  removed one MBON type at a time. Removing MBON27 (reward compartment alpha'3,
+  PAM share 1.0, ~73% of its KC input from visual KCs) closed 88% of the gap
+  between the real wiring and the random median (0.238 -> 0.028); no other type
+  closed more than 26%. Because that came from a search over 35 types, it is
+  confirmed here on fresh seeds with 100 random wirings.
+  Hypothesis (Claude's, not tested directly): MBON27 is a hub where most visual KCs
+  converge. Rewarded visual cues depress those synapses; because visual cues share
+  KCs, that also raises approach to the punished visual cues. Random wirings spread
+  visual KCs over more MBONs, so less of this spills over.
+    python3.13 placebo7_malecns.py --side right --drop_mbon MBON27 --stat own --n_seeds 60 --seed_start 7500
+    python3.13 placebo7_malecns.py --side left  --drop_mbon MBON27 --stat own --n_seeds 60 --seed_start 7600
+  PRIMARY (right): with MBON27 removed, the real wiring is NOT beyond the random
+    range on auc_nonodor_bad (two-sided p >= 0.05) AND sits less than 0.10 below
+    the random median (intact right: 0.18-0.26 below).
+    Both: confirmed, MBON27 carries most of the right hemisphere's deficit.
+    Otherwise: the search result does not replicate on fresh seeds.
+  SECONDARY (left, same rule; intact left was 0.099 below the median in 4.27).
+  Reported, no test: rewarded cues (the reward-side advantage is expected to
+    shrink too), all non-odor cues. Committed either way.
+
 Smoke test: python3.13 placebo7_malecns.py --side left --seed_start 6000 --check
 Needs malecns/<side>/ from fetch_malecns.py and fetch_malecns2.py.
 """

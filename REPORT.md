@@ -880,6 +880,29 @@ Secondary (rewarded cues): left +0.061, p = 0.129; right +0.056, p = 0.297. All 
 
 *Data: `placebo7_malecns_left_noMBON02_100x60_own_seeds7300-7359.csv`.*
 
+### 4.32 Which output neuron carries the right hemisphere's deficit? (exploratory: `leverage_malecns.py`, `lesion7_malecns.py`, seeds 7400–7419)
+
+**Both analyses here are exploratory.** Neither was a stated test.
+
+**A first-order estimate does not explain it** (`leverage_malecns.txt`). For each wiring, we estimated how much a punished visual trial lowers approach drive, from how many visual KCs reach each MBON (relative to its in-degree) and that MBON's dopamine share. Across the 100 random wirings this estimate barely predicts the punished-cue score (r = 0.21–0.31). It also predicts that the real wirings should do *well*: the left's estimate is higher than all 100 random wirings'. The real wirings instead score 0.15 (left) and 0.16–0.24 (right) below what the estimate predicts. So the deficit does not come from where visual input goes on a single trial. It must build up over learning.
+
+**A lesion search points to one neuron.** In the right hemisphere, each of the 35 MBON types was removed in turn (all its neurons, from the real wiring and from 10 random wirings rebuilt without it; 20 seeds). The gap between the random median and the real wiring on punished cues was 0.238 with nothing removed.
+
+| Removed | Real, punished cues | Gap to random median | Share of gap closed |
+|---|---|---|---|
+| nothing | 0.690 | 0.238 | — |
+| **MBON27** (α′3, reward, PAM 1.0) | **0.881** | **0.028** | **88%** |
+| MBON13 / MBON14 / MBON15 | 0.71–0.73 | 0.18 | 23–26% |
+| MBON33 | 0.640 | 0.306 | −29% (wider) |
+| MBON35 / MBON10 | 0.54–0.56 | 0.33 | −40% (wider) |
+
+- **Removing MBON27 removes almost all of the deficit; no other single type comes close.** MBON27 gets about 73% of its KC input from visual KCs (78% on the left), the highest share of any MBON.
+- **A candidate mechanism, untested.** MBON27 is a hub where most visual KCs converge. Rewarded visual cues depress those synapses, and because visual cues share KCs, that also raises approach to the punished visual cues. Random wirings spread visual KCs over more MBONs, so less spills over. This would also explain why the real wiring does *better* on rewarded cues.
+- **Caveats.** This is a search over 35 conditions with 10 random wirings and 20 seeds each, so the 88% is noisy and selected as the largest. It is confirmed only if it holds on fresh seeds with 100 random wirings (stated test in `placebo7_malecns.py`, seeds 7500–7659). Removing a neuron is not the same as showing it causes the effect in the intact circuit.
+- **Shlok's guess (MBON33, "since it connects to the LAL") was posted after the results, so it is not counted.** It also points to a structure outside the model: the model has no downstream circuit such as the lateral accessory lobe (LAL), so a connection there cannot affect these results.
+
+*Data: `leverage_malecns.txt`, `lesion7_malecns_right_summary.csv` and the 36 `placebo7_malecns_right_*10x20_own_seeds7400-7419.csv` files.*
+
 ### 4.7 What the evidence supports
 
 | Claim | Evidence | Status |
@@ -1090,6 +1113,8 @@ python3.13 placebo7_malecns.py --dataset flywire --side right --min_syn 2 --stat
 python3.13 placebo7_malecns.py --side left  --mbon33_share 0.30 --stat own --n_seeds 60 --seed_start 7100     # Section 4.30
 python3.13 placebo7_malecns.py --side right --mbon33_share 0.27 --stat own --n_seeds 60 --seed_start 7200     # Section 4.30
 python3.13 placebo7_malecns.py --side left --drop_mbon MBON02 --stat own --n_seeds 60 --seed_start 7300     # Section 4.31
+python3.13 leverage_malecns.py left; python3.13 leverage_malecns.py right     # Section 4.32
+python3.13 lesion7_malecns.py --side right --seed_start 7400     # Section 4.32 (exploratory)
 ```
 
 Note: grid 1 was run before `lr_check.py` gained the `--test_start` option, so its file is named `lr_check_results.csv` rather than `lr_check_results_test0.csv`.
