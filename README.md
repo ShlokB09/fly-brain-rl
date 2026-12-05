@@ -2,7 +2,7 @@
 
 A computational study of the *Drosophila* mushroom body, the brain region where flies learn which odors and colors predict reward or punishment. I built learning models whose Kenyon cell (KC) → mushroom body output neuron (MBON) connections come from electron-microscopy connectomes, then compared the real wiring with controls that differ **only** in the wiring.
 
-**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.30). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
+**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.31). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
 
 ## Headline result
 
@@ -50,6 +50,7 @@ The deficit beats random wiring in **2 of 5 hemispheres, both in the one male fl
 | Real wiring beats shuffles that keep the KC-type pattern | Not in either male CNS hemisphere (p = 0.059, 0.33) | 4.28 |
 | A third fly (FlyWire) shows the punished-cue deficit beyond random wiring | Not in either hemisphere (p = 0.069, 0.70) | 4.29 |
 | Male CNS left keeps its deficit with a female-like MBON33 label | No (p = 0.11); the right does (p = 0.010) | 4.30 |
+| The right hemisphere's missing MBON02 explains why it stands out | Not mainly: removing MBON02 from the left closes only about a fifth of the left–right gap | 4.31 |
 | Original hemibrain effect (+0.17 punished, binary labels) beats random wirings | Failed (p = 0.53); random wirings vary much more at that learning rate | 4.26 |
 
 ## Reproduce
@@ -65,7 +66,7 @@ python3.13 fetch_kc_mbon.py && python3.13 fetch_pn_kc.py && python3.13 fetch_dan
 # Male CNS v1.0 wiring (neuPrint) -> malecns/<side>/
 python3.13 fetch_malecns.py && python3.13 fetch_malecns2.py
 
-# Headline placebo tests (REPORT 4.24-4.30), then the figure above
+# Headline placebo tests (REPORT 4.24-4.31), then the figure above
 python3.13 placebo7_malecns.py --side left  --seed_start 6000
 python3.13 placebo7_malecns.py --side right --seed_start 6100
 python3.13 placebo7_malecns.py --dataset hemibrain --seed_start 6200
@@ -77,6 +78,7 @@ python3.13 placebo7_malecns.py --dataset flywire --side left  --min_syn 2 --stat
 python3.13 placebo7_malecns.py --dataset flywire --side right --min_syn 2 --stat own --n_seeds 60 --seed_start 6800
 python3.13 placebo7_malecns.py --side left  --mbon33_share 0.30 --stat own --n_seeds 60 --seed_start 7100
 python3.13 placebo7_malecns.py --side right --mbon33_share 0.27 --stat own --n_seeds 60 --seed_start 7200
+python3.13 placebo7_malecns.py --side left --drop_mbon MBON02 --stat own --n_seeds 60 --seed_start 7300
 python3.13 plot_placebo.py
 ```
 
