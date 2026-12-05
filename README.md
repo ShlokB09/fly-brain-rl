@@ -2,7 +2,7 @@
 
 A computational study of the *Drosophila* mushroom body, the brain region where flies learn which odors and colors predict reward or punishment. I built learning models whose Kenyon cell (KC) → mushroom body output neuron (MBON) connections come from electron-microscopy connectomes, then compared the real wiring with controls that differ **only** in the wiring.
 
-**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.32). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
+**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.33). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
 
 ## Headline result
 
@@ -29,7 +29,7 @@ Most other MBONs get under 15% of their KC input from visual KCs. This concentra
 | FlyWire left / right (≥ 2 synapses) vs 100 random wirings | within the random range, p = 0.069 / 0.70 | 4.29 |
 | Male CNS left / right with FlyWire's MBON33 dopamine label | left within range (p = 0.11), right still worse than all 100 (p = 0.010) | 4.30 |
 
-The deficit beats random wiring in **2 of 5 hemispheres, both in the one male fly**; the two female connectomes (hemibrain, FlyWire) do not show it. Part of that difference is one dopamine label: giving the male CNS FlyWire's MBON33 label shrinks the effect by about a third, and only the right hemisphere still passes. The matching *gain* on rewarded visual cues is not beyond random wiring in any of them (male CNS left p = 0.47). Across random wirings, better punished learning goes with worse rewarded learning (correlation −0.57), so a valence trade-off by itself is not special to the real wiring. And when the random wirings keep the cell-type pattern (each KC type keeps its MBON targets, only individual cells are shuffled), the real wiring no longer stands out: the effect comes from the known type-level routing, not from which individual cell connects where.
+The deficit beats random wiring in **2 of 5 hemispheres, both in the one male fly**; the two female connectomes (hemibrain, FlyWire) do not show it. Part of that difference is one dopamine label: giving the male CNS FlyWire's MBON33 label shrinks the effect by about a third, and only the right hemisphere still passes. The matching *gain* on rewarded visual cues is not beyond random wiring in any of them (male CNS left p = 0.47). Across random wirings, better punished learning goes with worse rewarded learning (correlation −0.57), so a valence trade-off by itself is not special to the real wiring. And when the random wirings keep the cell-type pattern (each KC type keeps its MBON targets, only individual cells are shuffled), the real wiring no longer stands out: the effect comes from the known type-level routing, not from which individual cell connects where. And it runs through one output neuron: removing MBON27, the reward-side MBON with the most visual-KC input, removes the deficit in both male hemispheres (REPORT 4.32–4.33).
 
 ![Real wiring vs 100 random wirings](figures/placebo_punished_visual.png)
 
@@ -51,6 +51,7 @@ The deficit beats random wiring in **2 of 5 hemispheres, both in the one male fl
 | A third fly (FlyWire) shows the punished-cue deficit beyond random wiring | Not in either hemisphere (p = 0.069, 0.70) | 4.29 |
 | Male CNS left keeps its deficit with a female-like MBON33 label | No (p = 0.11); the right does (p = 0.010) | 4.30 |
 | The right hemisphere's missing MBON02 explains why it stands out | Not mainly: removing MBON02 from the left closes only about a fifth of the left–right gap | 4.31 |
+| Which output neuron carries the deficit | MBON27 (reward side, most visual-KC input): removing it puts both male hemispheres back in the random range (search, then stated test on fresh seeds) | 4.32–4.33 |
 | Original hemibrain effect (+0.17 punished, binary labels) beats random wirings | Failed (p = 0.53); random wirings vary much more at that learning rate | 4.26 |
 
 ## Reproduce
