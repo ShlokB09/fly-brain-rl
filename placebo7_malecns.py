@@ -139,6 +139,31 @@ FlyWire data):
   still undercounts MBON01/02; results here are weaker evidence than the male CNS.
   Committed either way.
 
+Label swap: male CNS wiring with FlyWire's MBON33 dopamine share (stated 2026-12-05,
+after 4.29 and before any run with --mbon33_share):
+  Why: the punished-cue deficit beats random wiring in both male CNS hemispheres
+  (4.24, 4.27) but in neither female connectome (hemibrain 4.25-4.26, FlyWire 4.29).
+  The male CNS also gives MBON33 a higher share of reward (PAM) dopamine inside the
+  mushroom body (0.39 left, 0.34 right) than FlyWire (0.30, 0.27) or the corrected
+  hemibrain (0.285). So "male wiring" and "male labels" are confounded. This keeps
+  the male CNS wiring and every other label, and sets only MBON33's share to
+  FlyWire's value for the same side.
+    python3.13 placebo7_malecns.py --side left  --mbon33_share 0.30 --stat own --n_seeds 60 --seed_start 7100
+    python3.13 placebo7_malecns.py --side right --mbon33_share 0.27 --stat own --n_seeds 60 --seed_start 7200
+  Same 100 degree-preserving random wirings (900000-900099), each with the same
+  swapped label; 4.27 settings and statistic.
+  PRIMARY, for EACH hemisphere: auc_nonodor_bad, connectome below the placebo
+    median, two-sided p < 0.05.
+    Survives in both: the male wiring itself carries the effect; the MBON33 label
+      difference does not explain why the female connectomes fail.
+    Fails in both: the effect depended on the male CNS's higher MBON33 share.
+    One of each: mixed.
+  Shlok's prediction, posted 2026-12-05 04:44 UTC before this test was written:
+    survives, "since there must be a difference between male MBON33 neurons compared
+    to females". Claude's: fails in the left (already borderline at p = 0.030),
+    survives in the right (p = 0.010, with the largest effect) -> mixed.
+  Committed either way.
+
 Smoke test: python3.13 placebo7_malecns.py --side left --seed_start 6000 --check
 Needs malecns/<side>/ from fetch_malecns.py and fetch_malecns2.py.
 """
@@ -152,11 +177,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 N_PLACEBO, N_SEEDS, PLACEBO_SEED = 100, 20, 900000
 DEFAULT_ETA, DEFAULT_RHO = 0.003, 0.1         # REPORT 4.22 settings
 
-def make_data_dir(side, base="malecns"):
+def make_data_dir(side, base="malecns", mbon33_share=None):
     """Copy of the male CNS (or FlyWire) files with pam_share = mushroom-body-only share (as in tune7_malecns.py)."""
     import shutil
     src = os.path.join(HERE, base, side)
-    dst = os.path.join(HERE, base, f"{side}_pammb")
+    dst = os.path.join(HERE, base, f"{side}_pammb" + ("" if mbon33_share is None else f"_mbon33_{mbon33_share}"))
     os.makedirs(dst, exist_ok=True)
     for f in ["kc_mbon_adjacency.npz", "pn_kc_adjacency.npz", "kc_other_input.csv"]:
         shutil.copy2(os.path.join(src, f), os.path.join(dst, f))
@@ -164,6 +189,11 @@ def make_data_dir(side, base="malecns"):
     share = v["pam_share_mb"].astype(float).copy()
     gap = np.isnan(share)
     share[gap] = v["pam_share"][gap]
+    if mbon33_share is not None:
+        hit = np.array([str(n).startswith("MBON33") for n in v["mbon_instances"]])
+        assert hit.sum() == 1, "expected one MBON33 per side"
+        print(f"MBON33 PAM share {share[hit][0]:.2f} -> {mbon33_share:.2f}")
+        share[hit] = mbon33_share
     v["pam_share"] = share
     np.savez(os.path.join(dst, "dan_mbon.npz"), **v)
     return dst
@@ -173,6 +203,7 @@ if __name__ == "__main__":
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--dataset", choices=["malecns", "hemibrain", "flywire"], default="malecns")
     pre.add_argument("--min_syn", type=int, default=3)
+    pre.add_argument("--mbon33_share", type=float, default=None)
     pre.add_argument("--side", choices=["left", "right"])
     pre.add_argument("--labels", choices=["graded", "binary"], default="graded")
     pre.add_argument("--eta", type=float, default=DEFAULT_ETA)
@@ -189,7 +220,7 @@ if __name__ == "__main__":
                                            if a0.labels == "graded" else "")  # binary: labels as in 4.12-4.16
     else:
         assert a0.side, "--side is required for the male CNS and FlyWire"
-        os.environ["FLY7_DATA_DIR"] = make_data_dir(a0.side, a0.dataset)
+        os.environ["FLY7_DATA_DIR"] = make_data_dir(a0.side, a0.dataset, a0.mbon33_share)
         os.environ["FLY7_PAM_OVERRIDE"] = ""
 
 import Fly_Brain5 as fb5   # noqa: E402
@@ -269,6 +300,8 @@ def one(job):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", choices=["malecns", "hemibrain", "flywire"], default="malecns")
+    parser.add_argument("--mbon33_share", type=float, default=None,
+                        help="replace MBON33's PAM share (male CNS / FlyWire only)")
     parser.add_argument("--min_syn", type=int, default=3, help="synapse threshold (default 3, as everywhere else)")
     parser.add_argument("--side", choices=["left", "right"])
     parser.add_argument("--labels", choices=["graded", "binary"], default="graded")
@@ -358,6 +391,7 @@ def main():
     suffix = "_check" if args.check else ""
     tag = "hemibrain" if args.dataset == "hemibrain" else f"{args.dataset}_{args.side}"
     tag += "" if args.min_syn == 3 else f"_syn{args.min_syn}"
+    tag += "" if args.mbon33_share is None else f"_mbon33-{args.mbon33_share}"
     tag += "" if args.labels == "graded" else "_binary"
     tag += "" if (args.eta, args.rho) == (DEFAULT_ETA, DEFAULT_RHO) else f"_eta{args.eta}_rho{args.rho}"
     tag += "" if (n_plac, n_seeds) == (N_PLACEBO, N_SEEDS) or args.check else f"_{n_plac}x{n_seeds}"
