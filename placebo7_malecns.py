@@ -206,6 +206,30 @@ lesion search of REPORT 4.32 and before any run of these commands):
   Reported, no test: rewarded cues (the reward-side advantage is expected to
     shrink too), all non-odor cues. Committed either way.
 
+Causal test: does MBON27's share of visual input decide the deficit? (stated
+2026-12-05, after the descriptive comparison of REPORT 4.34 and before any run
+with --mbon27_min_syn):
+  4.34 found that, in the model's wiring, MBON27 (gamma5d) is 73-78% visual in the
+  male CNS (deficit present) but 54-59% visual in the hemibrain and FlyWire (no
+  deficit). Manipulation: a separate synapse threshold for MBON27's KC inputs only;
+  every other connection keeps the dataset's usual threshold.
+    Hemibrain, MBON27 at >= 5 synapses: 84 visual / 31 odor KCs (73%, male-like).
+    Male CNS right, MBON27 at >= 2 synapses: 94 visual / 71 odor KCs (57%, hemibrain-like).
+  Random wirings are degree-preserving shuffles of the modified wiring (same seeds).
+  4.27 statistic, 60 fresh seeds each; hemibrain with its 4.21 B labels.
+    python3.13 placebo7_malecns.py --dataset hemibrain --mbon27_min_syn 5 --stat own --n_seeds 60 --seed_start 7700
+    python3.13 placebo7_malecns.py --side right       --mbon27_min_syn 2 --stat own --n_seeds 60 --seed_start 7800
+  PRIMARY A (hemibrain, deficit should APPEAR): auc_nonodor_bad below the random
+    median, two-sided p < 0.05.
+  PRIMARY B (male right, deficit should DISAPPEAR): p >= 0.05 AND less than 0.10
+    below the median (intact: 0.18-0.26 below).
+  Both: MBON27's visual share is causal for the deficit in this model.
+  B only: making MBON27 less visual removes it, but more visual is not enough on
+    the hemibrain's other wiring/labels.  A only or neither: the share is not the cause.
+  Claude's prediction: B passes, A fails (the hemibrain's gap grows but stays within
+  the random range, because its other labels, e.g. MBON33 0.285, also weaken it, 4.30).
+  Committed either way.
+
 Smoke test: python3.13 placebo7_malecns.py --side left --seed_start 6000 --check
 Needs malecns/<side>/ from fetch_malecns.py and fetch_malecns2.py.
 """
@@ -256,6 +280,7 @@ if __name__ == "__main__":
     pre.add_argument("--min_syn", type=int, default=3)
     pre.add_argument("--mbon33_share", type=float, default=None)
     pre.add_argument("--drop_mbon", default=None)
+    pre.add_argument("--mbon27_min_syn", type=int, default=None)
     pre.add_argument("--side", choices=["left", "right"])
     pre.add_argument("--labels", choices=["graded", "binary"], default="graded")
     pre.add_argument("--eta", type=float, default=DEFAULT_ETA)
@@ -264,6 +289,7 @@ if __name__ == "__main__":
     a0 = pre.parse_known_args()[0]
     os.environ["FLY7_PLACEBO"] = a0.placebo
     os.environ["FLY7_MIN_SYN"] = str(a0.min_syn)
+    os.environ["FLY7_MBON27_MINSYN"] = "" if a0.mbon27_min_syn is None else str(a0.mbon27_min_syn)
     os.environ["FLY7_GRADED"] = "1" if a0.labels == "graded" else "0"
     os.environ["FLY7_ETA"], os.environ["FLY7_RHO"] = str(a0.eta), str(a0.rho)
     if a0.dataset == "hemibrain":
@@ -277,6 +303,23 @@ if __name__ == "__main__":
 
 import Fly_Brain5 as fb5   # noqa: E402
 fb5.HERE = os.environ["FLY7_DATA_DIR"]
+if os.environ.get("FLY7_MBON27_MINSYN"):                       # separate threshold for MBON27's KC inputs only
+    _orig_load = fb5.load_data
+
+    def _load_mbon27(*a, **k):
+        D = _orig_load(*a, **k)
+        d = np.load(os.path.join(fb5.HERE, "kc_mbon_adjacency.npz"), allow_pickle=True)
+        v = np.load(os.path.join(fb5.HERE, "dan_mbon.npz"), allow_pickle=True)
+        names = [str(x) for x in v["mbon_instances"]]
+        hit = 0
+        for col, nm in enumerate(D["mbon_names"]):
+            if str(nm).startswith("MBON27"):
+                j = names.index(str(nm))
+                D["M"][:, col] = (d["W"][:, j] >= int(os.environ["FLY7_MBON27_MINSYN"])).astype(D["M"].dtype)
+                hit += 1
+        assert hit >= 1, "no MBON27 in the model"
+        return D
+    fb5.load_data = _load_mbon27
 if os.environ.get("FLY7_MIN_SYN", "3") != "3":                 # synapse threshold for every connection type
     import functools
     fb5.load_data = functools.partial(fb5.load_data, min_synapses=int(os.environ["FLY7_MIN_SYN"]))
@@ -352,6 +395,8 @@ def one(job):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", choices=["malecns", "hemibrain", "flywire"], default="malecns")
+    parser.add_argument("--mbon27_min_syn", type=int, default=None,
+                        help="separate synapse threshold for MBON27's KC inputs only")
     parser.add_argument("--drop_mbon", default=None, help="remove every neuron of this MBON type, e.g. MBON02")
     parser.add_argument("--mbon33_share", type=float, default=None,
                         help="replace MBON33's PAM share (male CNS / FlyWire only)")
@@ -391,11 +436,16 @@ def main():
         deg = [(fb.degree_preserving_shuffle(real, np.random.default_rng(PLACEBO_SEED + k)).astype(bool) & real).sum()
                / real.sum() for k in range(2)]
         print(f"  (degree-only random wirings keep {deg[0]:.2f}, {deg[1]:.2f})")
-    if args.dataset == "flywire" or args.min_syn != 3 or args.drop_mbon:
+    if args.dataset == "flywire" or args.min_syn != 3 or args.drop_mbon or args.mbon27_min_syn:
         f6.init_worker(*INIT)
         D = f6._DATA
         print(f"  threshold >= {args.min_syn} synapses: {D['M'].shape[0]} KCs ({D['visual'].sum()} non-odor), "
               f"{D['M'].shape[1]} MBONs, density {D['M'].mean():.3f}")
+        for c, nm in enumerate(D["mbon_names"]):
+            if str(nm).startswith("MBON27"):
+                col = D["M"][:, c].astype(bool)
+                print(f"  {nm}: {(col & D['visual']).sum()} visual / {(col & ~D['visual']).sum()} other KCs "
+                      f"({(col & D['visual']).sum() / col.sum():.0%} visual)")
         print("  MBON33 / MBON19 kept: "
               + ", ".join(f"{n} (PAM {p:.2f})" for n, p in zip(D['mbon_names'], D['pam_share'])
                           if str(n).startswith(("MBON33", "MBON19"))))
@@ -446,6 +496,7 @@ def main():
     tag += "" if args.min_syn == 3 else f"_syn{args.min_syn}"
     tag += "" if args.mbon33_share is None else f"_mbon33-{args.mbon33_share}"
     tag += "" if args.drop_mbon is None else f"_no{args.drop_mbon}"
+    tag += "" if args.mbon27_min_syn is None else f"_mbon27syn{args.mbon27_min_syn}"
     tag += "" if args.labels == "graded" else "_binary"
     tag += "" if (args.eta, args.rho) == (DEFAULT_ETA, DEFAULT_RHO) else f"_eta{args.eta}_rho{args.rho}"
     tag += "" if (n_plac, n_seeds) == (N_PLACEBO, N_SEEDS) or args.check else f"_{n_plac}x{n_seeds}"
