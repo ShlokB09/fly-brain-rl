@@ -1104,9 +1104,10 @@ Verified against PubMed.
 11. Rubin GM, Aso Y. New genetic tools for mushroom body output neurons in *Drosophila*. *eLife.* 2024;13:RP90523. [doi:10.7554/eLife.90523](https://doi.org/10.7554/eLife.90523)
 12. Vogt K, Schnaitmann C, Dylla KV, et al. Shared mushroom body circuits underlie visual and olfactory memories in *Drosophila*. *eLife.* 2014;3:e02395. [doi:10.7554/eLife.02395](https://doi.org/10.7554/eLife.02395)
 
-13. Dorkenwald S, et al. Neuronal wiring diagram of an adult brain. *Nature.* 2024;634:124–138. [doi:10.1038/s41586-024-07558-y](https://doi.org/10.1038/s41586-024-07558-y). Data: FlyWire v783, Zenodo 10.5281/zenodo.10676866 (CC BY 4.0).
-14. Schlegel P, et al. Whole-brain annotation and multi-connectome cell typing of *Drosophila*. *Nature.* 2024;634:139–151. [doi:10.1038/s41586-024-07686-5](https://doi.org/10.1038/s41586-024-07686-5). Data: github.com/flyconnectome/flywire_annotations.
-15. Sexual dimorphism in the complete connectome of the *Drosophila* male central nervous system (male CNS v1.0, Janelia; PubMed 41279223; data CC BY, male-cns.janelia.org).
+13. Dorkenwald S, Matsliah A, Sterling AR, et al. Neuronal wiring diagram of an adult brain. *Nature.* 2024;634(8032):124–138. [doi:10.1038/s41586-024-07558-y](https://doi.org/10.1038/s41586-024-07558-y). Data: FlyWire v783, Zenodo 10.5281/zenodo.10676866 (CC BY 4.0).
+14. Schlegel P, Yin Y, Bates AS, et al. Whole-brain annotation and multi-connectome cell typing of *Drosophila*. *Nature.* 2024;634(8032):139–152. [doi:10.1038/s41586-024-07686-5](https://doi.org/10.1038/s41586-024-07686-5). Data: github.com/flyconnectome/flywire_annotations.
+15. Berg S, Beckett IR, Costa M, Schlegel P, et al. Sexual dimorphism in the complete connectome of the *Drosophila* male central nervous system. *bioRxiv* [preprint, **not peer-reviewed**]. Posted 2025 Oct 30. [doi:10.1101/2025.10.09.680999](https://doi.org/10.1101/2025.10.09.680999). PubMed 41279223. Data: male CNS v1.0, Janelia (neuPrint dataset male-cns:v1.0).
+16. Vogt K, Schnaitmann C, Dylla KV, Knapek S, Aso Y, Rubin GM, Tanimoto H. Shared mushroom body circuits underlie visual and olfactory memories in *Drosophila*. *eLife.* 2014;3:e02395. [doi:10.7554/eLife.02395](https://doi.org/10.7554/eLife.02395).
 
 References 8–12 are taken from `LITREVIEW.md`, which has the full list. References 13–15 were added with Section 4.22 and have not yet been checked in full against PubMed (authors and page ranges to confirm).
 
