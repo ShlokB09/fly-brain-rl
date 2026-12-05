@@ -1,0 +1,12 @@
+left, placebo7_malecns_left_100x60_own_seeds6400-6459.csv:
+  correlation of leverage with punished score over the 100 random wirings: r = 0.31
+  real leverage 0.0760 (random median 0.0599; 100 of 100 lower)
+  real punished score 0.829; predicted from leverage 0.982; residual -0.153 (random wirings' residual SD 0.036)
+right, placebo7_malecns_right_seeds6100-6119.csv:
+  correlation of leverage with punished score over the 100 random wirings: r = 0.21
+  real leverage 0.0545 (random median 0.0603; 9 of 100 lower)
+  real punished score 0.665; predicted from leverage 0.907; residual -0.242 (random wirings' residual SD 0.049)
+right, placebo7_malecns_right_mbon33-0.27_100x60_own_seeds7200-7259.csv:
+  correlation of leverage with punished score over the 100 random wirings: r = 0.20
+  real leverage 0.0545 (random median 0.0603; 9 of 100 lower)
+  real punished score 0.737; predicted from leverage 0.899; residual -0.162 (random wirings' residual SD 0.051)

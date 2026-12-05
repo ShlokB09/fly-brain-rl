@@ -216,7 +216,7 @@ def make_data_dir(side, base="malecns", mbon33_share=None, drop_mbon=None):
         share[hit] = mbon33_share
     v["pam_share"] = share
     if drop_mbon is not None:                       # remove every neuron of one MBON type
-        keep = np.array([not str(n).startswith(drop_mbon) for n in v["mbon_instances"]])
+        keep = np.array([str(n).rsplit("_", 1)[0] != drop_mbon for n in v["mbon_instances"]])  # exact type
         print(f"Removed {(~keep).sum()} {drop_mbon} neuron(s)")
         assert (~keep).sum() >= 1
         v = {k: (a[keep] if a.shape[:1] == keep.shape else a) for k, a in v.items()}
