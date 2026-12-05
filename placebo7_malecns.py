@@ -164,6 +164,25 @@ after 4.29 and before any run with --mbon33_share):
     survives in the right (p = 0.010, with the largest effect) -> mixed.
   Committed either way.
 
+Does the missing MBON02 explain the right hemisphere? (stated 2026-12-05, after 4.30
+and before any run with --drop_mbon):
+  Why: the male CNS right hemisphere is the one robust case (p = 0.010 in 4.24 and
+  4.30, under either MBON33 label). It is also the only hemisphere with no MBON02:
+  both MBON02 neurons (reward compartment beta2 beta'2a, PAM share 1.0) draw on the
+  left mushroom body (4.22). Test: remove both MBON02 neurons from the LEFT
+  hemisphere, so it matches the right, and repeat the 4.27 test (left's own labels).
+    python3.13 placebo7_malecns.py --side left --drop_mbon MBON02 --stat own --n_seeds 60 --seed_start 7300
+  The 100 random wirings are drawn from the left wiring without MBON02 (same
+  placebo seeds). 60 fresh seeds, 4.27 settings and statistic.
+  PRIMARY: auc_nonodor_bad, real connectome below the placebo median, two-sided
+    p < 0.05, AND its distance below the median at least 0.15 (about the right
+    hemisphere's 0.18-0.26; with MBON02 the left's was 0.099 in 4.27).
+    Both: MBON02's absence can explain why the right hemisphere stands out.
+    p < 0.05 but distance < 0.15: MBON02 is not the main reason.
+    p >= 0.05: removing MBON02 does not strengthen the left's deficit.
+  Reported, no test: the distance itself, rewarded cues, all non-odor cues.
+  Committed either way.
+
 Smoke test: python3.13 placebo7_malecns.py --side left --seed_start 6000 --check
 Needs malecns/<side>/ from fetch_malecns.py and fetch_malecns2.py.
 """
@@ -177,11 +196,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 N_PLACEBO, N_SEEDS, PLACEBO_SEED = 100, 20, 900000
 DEFAULT_ETA, DEFAULT_RHO = 0.003, 0.1         # REPORT 4.22 settings
 
-def make_data_dir(side, base="malecns", mbon33_share=None):
+def make_data_dir(side, base="malecns", mbon33_share=None, drop_mbon=None):
     """Copy of the male CNS (or FlyWire) files with pam_share = mushroom-body-only share (as in tune7_malecns.py)."""
     import shutil
     src = os.path.join(HERE, base, side)
-    dst = os.path.join(HERE, base, f"{side}_pammb" + ("" if mbon33_share is None else f"_mbon33_{mbon33_share}"))
+    dst = os.path.join(HERE, base, f"{side}_pammb" + ("" if mbon33_share is None else f"_mbon33_{mbon33_share}")
+                       + ("" if drop_mbon is None else f"_no{drop_mbon}"))
     os.makedirs(dst, exist_ok=True)
     for f in ["kc_mbon_adjacency.npz", "pn_kc_adjacency.npz", "kc_other_input.csv"]:
         shutil.copy2(os.path.join(src, f), os.path.join(dst, f))
@@ -195,6 +215,14 @@ def make_data_dir(side, base="malecns", mbon33_share=None):
         print(f"MBON33 PAM share {share[hit][0]:.2f} -> {mbon33_share:.2f}")
         share[hit] = mbon33_share
     v["pam_share"] = share
+    if drop_mbon is not None:                       # remove every neuron of one MBON type
+        keep = np.array([not str(n).startswith(drop_mbon) for n in v["mbon_instances"]])
+        print(f"Removed {(~keep).sum()} {drop_mbon} neuron(s)")
+        assert (~keep).sum() >= 1
+        v = {k: (a[keep] if a.shape[:1] == keep.shape else a) for k, a in v.items()}
+        d = dict(np.load(os.path.join(src, "kc_mbon_adjacency.npz"), allow_pickle=True))
+        d["W"], d["mbon_ids"], d["mbon_types"] = d["W"][:, keep], d["mbon_ids"][keep], d["mbon_types"][keep]
+        np.savez(os.path.join(dst, "kc_mbon_adjacency.npz"), **d)
     np.savez(os.path.join(dst, "dan_mbon.npz"), **v)
     return dst
 
@@ -204,6 +232,7 @@ if __name__ == "__main__":
     pre.add_argument("--dataset", choices=["malecns", "hemibrain", "flywire"], default="malecns")
     pre.add_argument("--min_syn", type=int, default=3)
     pre.add_argument("--mbon33_share", type=float, default=None)
+    pre.add_argument("--drop_mbon", default=None)
     pre.add_argument("--side", choices=["left", "right"])
     pre.add_argument("--labels", choices=["graded", "binary"], default="graded")
     pre.add_argument("--eta", type=float, default=DEFAULT_ETA)
@@ -220,7 +249,7 @@ if __name__ == "__main__":
                                            if a0.labels == "graded" else "")  # binary: labels as in 4.12-4.16
     else:
         assert a0.side, "--side is required for the male CNS and FlyWire"
-        os.environ["FLY7_DATA_DIR"] = make_data_dir(a0.side, a0.dataset, a0.mbon33_share)
+        os.environ["FLY7_DATA_DIR"] = make_data_dir(a0.side, a0.dataset, a0.mbon33_share, a0.drop_mbon)
         os.environ["FLY7_PAM_OVERRIDE"] = ""
 
 import Fly_Brain5 as fb5   # noqa: E402
@@ -300,6 +329,7 @@ def one(job):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", choices=["malecns", "hemibrain", "flywire"], default="malecns")
+    parser.add_argument("--drop_mbon", default=None, help="remove every neuron of this MBON type, e.g. MBON02")
     parser.add_argument("--mbon33_share", type=float, default=None,
                         help="replace MBON33's PAM share (male CNS / FlyWire only)")
     parser.add_argument("--min_syn", type=int, default=3, help="synapse threshold (default 3, as everywhere else)")
@@ -338,7 +368,7 @@ def main():
         deg = [(fb.degree_preserving_shuffle(real, np.random.default_rng(PLACEBO_SEED + k)).astype(bool) & real).sum()
                / real.sum() for k in range(2)]
         print(f"  (degree-only random wirings keep {deg[0]:.2f}, {deg[1]:.2f})")
-    if args.dataset == "flywire" or args.min_syn != 3:
+    if args.dataset == "flywire" or args.min_syn != 3 or args.drop_mbon:
         f6.init_worker(*INIT)
         D = f6._DATA
         print(f"  threshold >= {args.min_syn} synapses: {D['M'].shape[0]} KCs ({D['visual'].sum()} non-odor), "
@@ -392,6 +422,7 @@ def main():
     tag = "hemibrain" if args.dataset == "hemibrain" else f"{args.dataset}_{args.side}"
     tag += "" if args.min_syn == 3 else f"_syn{args.min_syn}"
     tag += "" if args.mbon33_share is None else f"_mbon33-{args.mbon33_share}"
+    tag += "" if args.drop_mbon is None else f"_no{args.drop_mbon}"
     tag += "" if args.labels == "graded" else "_binary"
     tag += "" if (args.eta, args.rho) == (DEFAULT_ETA, DEFAULT_RHO) else f"_eta{args.eta}_rho{args.rho}"
     tag += "" if (n_plac, n_seeds) == (N_PLACEBO, N_SEEDS) or args.check else f"_{n_plac}x{n_seeds}"
