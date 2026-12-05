@@ -937,7 +937,24 @@ MBON27 is present in all five hemispheres, gets reward dopamine only (PAM share 
 
 - **The ordering matches the outcomes.** The deficit appears only where MBON27's model input is at least about 73% visual; the three hemispheres at 54–59% do not show it. In the male CNS, MBON27 has far fewer odor-KC connections (27–35, against 60–98). This fits the hub idea of 4.32: the more MBON27 is a visual-only neuron, the more learning on rewarded visual cues at MBON27 spills onto punished visual cues, and the less odor input dilutes it.
 - **Part of this is a modeling choice, not anatomy.** The synapse-weighted shares differ less (81–82% against 60–73%) than the thresholded ones, and the share depends strongly on the threshold: at ≥ 3 synapses FlyWire's MBON27 would be 74–85% visual, and at ≥ 5 the hemibrain's would be 73%. FlyWire was run at ≥ 2 because ≥ 3 dropped MBON19 and MBON33 (4.29). So "the male MBON27 is more visual" holds in the raw synapse counts, but the size of the gap the model sees is partly set by the threshold.
-- **Five hemispheres, one variable, chosen after seeing the results.** This is a pattern, not a test. A causal test in the model: change only MBON27's odor-KC connections (remove them in the hemibrain, or add them in the male CNS) and see whether the deficit appears or disappears against random wirings.
+- **Five hemispheres, one variable, chosen after seeing the results.** This is a pattern, not a test. *(The causal test in Section 4.35 then showed it is not the mechanism.)* A causal test in the model: change only MBON27's odor-KC connections (remove them in the hemibrain, or add them in the male CNS) and see whether the deficit appears or disappears against random wirings.
+
+### 4.35 Causal test: is MBON27's share of visual input what matters? (`placebo7_malecns.py --mbon27_min_syn`, seeds 7700–7859)
+
+**Stated before the run** (in the script, commit 0e2d990). Only MBON27's KC inputs get a separate synapse threshold; every other connection is unchanged. A: hemibrain (4.21 B labels), MBON27 at ≥ 5 synapses, 84 visual / 31 odor KCs (73% visual, male-like); the deficit should **appear** (p < 0.05). B: male CNS right, MBON27 at ≥ 2, 94 visual / 71 odor KCs (57% visual, hemibrain-like); the deficit should **disappear** (p ≥ 0.05 and less than 0.10 below the random median). Both → the visual share is causal in this model. **Predictions before the run: Claude, B passes and A fails. Shlok, A passes ("the hemibrain's labels strengthen the effect").**
+
+| Punished visual cues | MBON27 visual share | Real | Random median, SD | Random lower / higher | Empirical p | Below median |
+|---|---|---|---|---|---|---|
+| A. Hemibrain, MBON27 ≥ 5 | 73% | 0.901 | 0.944, 0.031 | 9 / 91 | **0.109** | 0.043 |
+| B. Male CNS right, MBON27 ≥ 2 | 57% | 0.747 | 0.931, 0.053 | 2 / 98 | **0.030** | **0.184** |
+
+For comparison, intact: hemibrain 0.019 below the median (4.25 re-ranked, 20 seeds); male CNS right 0.18–0.26 below (4.24, 4.30).
+
+- **Neither part passed, so the visual share is not the cause, and both predictions were wrong.** Diluting the male MBON27 with odor inputs down to the hemibrain's share left the deficit intact (0.184 below the median, beyond 98 of 100 random wirings). Making the hemibrain's MBON27 male-like roughly doubled its gap (0.019 → 0.043) but kept it within the random range.
+- **What survives from 4.32–4.34.** The male deficit still needs MBON27 (removing it removes the deficit, 4.33), but not because MBON27's input is mostly visual. The pattern in 4.34 was a correlation across five hemispheres chosen after the fact, and this test shows it is not the mechanism. What remains is *which* visual KCs MBON27 shares with other MBONs, and how strongly: removing MBON27 removes its overlap with every other visual-input MBON, which diluting its odor input does not change. That is the next thing to look at, and it is untested.
+- **On the hemibrain.** Even with a male-like MBON27, the hemibrain does not show the deficit beyond random wiring. Whatever separates the male CNS lies elsewhere in its wiring or labels.
+
+*Data: `placebo7_hemibrain_mbon27syn5_100x60_own_seeds7700-7759.csv`, `placebo7_malecns_right_mbon27syn2_100x60_own_seeds7800-7859.csv`.*
 
 ### 4.7 What the evidence supports
 
@@ -1153,6 +1170,8 @@ python3.13 leverage_malecns.py left; python3.13 leverage_malecns.py right     # 
 python3.13 lesion7_malecns.py --side right --seed_start 7400     # Section 4.32 (exploratory)
 python3.13 placebo7_malecns.py --side right --drop_mbon MBON27 --stat own --n_seeds 60 --seed_start 7500     # Section 4.33
 python3.13 placebo7_malecns.py --side left  --drop_mbon MBON27 --stat own --n_seeds 60 --seed_start 7600     # Section 4.33
+python3.13 placebo7_malecns.py --dataset hemibrain --mbon27_min_syn 5 --stat own --n_seeds 60 --seed_start 7700     # Section 4.35
+python3.13 placebo7_malecns.py --side right --mbon27_min_syn 2 --stat own --n_seeds 60 --seed_start 7800     # Section 4.35
 ```
 
 Note: grid 1 was run before `lr_check.py` gained the `--test_start` option, so its file is named `lr_check_results.csv` rather than `lr_check_results_test0.csv`.

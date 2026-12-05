@@ -2,7 +2,7 @@
 
 A computational study of the *Drosophila* mushroom body, the brain region where flies learn which odors and colors predict reward or punishment. I built learning models whose Kenyon cell (KC) → mushroom body output neuron (MBON) connections come from electron-microscopy connectomes, then compared the real wiring with controls that differ **only** in the wiring.
 
-**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.34). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
+**Status:** finished proof of concept, done out of curiosity. Every test was written into the code and committed *before* it was run, on fresh random seeds, and every result is reported, including the nulls and the reversals. Full write-up: [`REPORT.md`](REPORT.md) (Sections 4.1–4.35). Literature check: [`LITREVIEW.md`](LITREVIEW.md).
 
 ## Headline result
 
@@ -52,6 +52,7 @@ The deficit beats random wiring in **2 of 5 hemispheres, both in the one male fl
 | Male CNS left keeps its deficit with a female-like MBON33 label | No (p = 0.11); the right does (p = 0.010) | 4.30 |
 | The right hemisphere's missing MBON02 explains why it stands out | Not mainly: removing MBON02 from the left closes only about a fifth of the left–right gap | 4.31 |
 | Which output neuron carries the deficit | MBON27 (reward side, most visual-KC input): removing it puts both male hemispheres back in the random range (search, then stated test on fresh seeds) | 4.32–4.33 |
+| MBON27 matters because its input is mostly visual | No: diluting it with odor inputs leaves the male deficit intact, and making the hemibrain's MBON27 male-like does not create one | 4.34–4.35 |
 | Original hemibrain effect (+0.17 punished, binary labels) beats random wirings | Failed (p = 0.53); random wirings vary much more at that learning rate | 4.26 |
 
 ## Reproduce
