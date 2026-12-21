@@ -2,7 +2,7 @@
 
 **Shlok Bharati** · December 2026 · proof of concept
 
-> **Who did what.** Shlok Bharati asked the research question, made the decisions at each step (which neurons to model, which experiments to run, which results to accept), designed the experimental process, wrote the interpretation in section 6,and ran every experiment on his own computer. Claude (Anthropic) wrote the code and wrote some of this report. Every number in Section 4 can be regenerated from the scripts and CSV files listed in Appendix A.
+> **Who did what.** Shlok Bharati asked the research question, made the decisions at each step (which neurons to model, which experiments to run, which results to accept), designed the experimental process, wrote the interpretation in section 6, and ran every experiment on his own computer. Claude (Anthropic) wrote the code and wrote some of this report. Every number in Section 4 can be regenerated from the scripts and CSV files listed in Appendix A.
 
 > **Reading this as a template.** Each section ends with a collapsed note, *How this section is built*, explaining the choices behind it. Click it to open. The notes are for learning to write the next report; they can be deleted from a final version.
 
